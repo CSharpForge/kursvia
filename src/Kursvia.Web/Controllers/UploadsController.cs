@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Kursvia.Core.Uploads;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -44,7 +43,7 @@ public sealed class UploadsController(UploadService uploads) : ControllerBase
     public async Task<IActionResult> Complete(Guid id, CancellationToken cancellationToken) =>
         Result(await uploads.CompleteAsync(Owner, id, cancellationToken));
 
-    private Guid Owner => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private Guid Owner => User.OwnerId();
 
     private ObjectResult Result(UploadOutcome outcome)
     {

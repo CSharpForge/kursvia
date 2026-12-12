@@ -57,6 +57,7 @@ public sealed class KursviaFactory : WebApplicationFactory<Program>, IAsyncLifet
                 ["Content:Domain"] = "content.kursvia.test",
                 ["App:Origin"] = "https://app.kursvia.test",
                 ["Internal:Port"] = "8090",
+                ["Content:Scheme"] = "https",
                 ["Launch:SigningKey"] = Convert.ToBase64String(new byte[32]),
             };
             foreach (var (key, value) in ExtraSettings)

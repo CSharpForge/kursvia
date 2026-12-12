@@ -314,7 +314,7 @@ public sealed class EmbedResults(IEmbedRepository embeds, IAttemptRepository att
             csv.Append(Cell(row.Learner)).Append(',')
                 .Append(Cell(row.Completion)).Append(',')
                 .Append(Cell(row.Success)).Append(',')
-                .Append(row.Score?.ToString(CultureInfo.InvariantCulture)).Append(',')
+                .Append(row.Score?.ToString("0.####", CultureInfo.InvariantCulture)).Append(',')
                 .Append(row.StartedAt.ToString("O", CultureInfo.InvariantCulture)).Append(',')
                 .Append(row.UpdatedAt.ToString("O", CultureInfo.InvariantCulture)).Append('\n');
         }

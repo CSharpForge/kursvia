@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Kursvia.Core.Abstractions;
+using Kursvia.Core.Embeds;
 using Kursvia.Core.Launch;
 using Kursvia.Core.Pipeline;
 using Kursvia.Core.Pipeline.Steps;
@@ -122,6 +123,17 @@ public static class DependencyInjection
         services.AddSingleton<ILaunchTokens>(new LaunchTokens(new LaunchSigningKey(key)));
         services.AddSingleton(new ContentAccessOptions(contentDomain, appOrigin));
         services.AddScoped<ContentAccess>();
+
+        services.AddSingleton(new EmbedOptions(
+            appOrigin,
+            contentDomain,
+            configuration["Content:Scheme"] is { Length: > 0 } scheme ? scheme : "https",
+            TimeSpan.FromMinutes(configuration.GetValue("Launch:TokenLifetimeMinutes", 120)),
+            TimeSpan.FromHours(configuration.GetValue("Tracking:TokenGraceHours", 12))));
+        services.AddScoped<EmbedService>();
+        services.AddScoped<EmbedLauncher>();
+        services.AddScoped<Tracker>();
+        services.AddScoped<EmbedResults>();
         return services;
     }
 
