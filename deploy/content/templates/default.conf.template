@@ -1,0 +1,131 @@
+# Kursvia content server (docs/specs/content-serving.md). Rendered by the official nginx image's envsubst step:
+# ${CONTENT_DOMAIN} (e.g. kursvia-content.com), ${APP_ORIGIN} (e.g. https://kursvia.com) and ${AUTH_URL}
+# (http://web:8090/internal/content-auth). Every package version is served from <label>.<content domain> (CNT-002),
+# static files only, nothing executes here.
+
+server_tokens off;
+
+# Anything that is not <26-char label>.<something> (CNT-003).
+server {
+    listen 8080 default_server;
+    server_name _;
+    return 404;
+}
+
+server {
+    listen 8080;
+    server_name "~^(?<label>[a-z2-7]{26})\.(?<domain>.+)$";
+
+    # Exactly the content domain, never a look-alike (CNT-001).
+    if ($domain != "${CONTENT_DOMAIN}") {
+        return 404;
+    }
+
+    # GET and HEAD only (CNT-003).
+    if ($request_method !~ ^(GET|HEAD)$) {
+        return 405;
+    }
+
+    # Not-live labels have no directory here, so every file is 404 (CNT-013).
+    root /srv/content/$label;
+    autoindex off;
+    client_max_body_size 0;
+    charset utf-8;
+
+    # The only types served (CNT-008); the extensions match the pipeline's allowlist (PIP-008).
+    types {
+        text/html                 html htm;
+        text/javascript           js mjs;
+        text/css                  css;
+        application/json          json;
+        application/xml           xml xsd dtd;
+        text/plain                txt md;
+        text/vtt                  vtt;
+        application/x-subrip      srt;
+        text/csv                  csv;
+        image/svg+xml             svg;
+        image/png                 png;
+        image/jpeg                jpg jpeg;
+        image/gif                 gif;
+        image/webp                webp;
+        image/avif                avif;
+        image/x-icon              ico;
+        image/bmp                 bmp;
+        font/woff                 woff;
+        font/woff2                woff2;
+        font/ttf                  ttf;
+        font/otf                  otf;
+        application/vnd.ms-fontobject eot;
+        audio/mpeg                mp3;
+        audio/mp4                 m4a;
+        audio/aac                 aac;
+        audio/wav                 wav;
+        audio/ogg                 ogg oga;
+        video/mp4                 mp4 m4v;
+        video/webm                webm;
+        video/ogg                 ogv;
+        application/pdf           pdf;
+        application/wasm          wasm;
+    }
+    default_type application/octet-stream;
+
+    # Kursvia's player, the same files for every label; packages cannot contain _p/ (CNT-010, PIP-017).
+    location ^~ /_p/ {
+        root /usr/share/kursvia;
+
+        location ~ \.html$ {
+            include /etc/nginx/conf.d/html.inc;
+            try_files $uri =404;
+        }
+
+        location ~ \.(js|css)$ {
+            include /etc/nginx/conf.d/headers.inc;
+            add_header Cache-Control "no-cache" always;
+            try_files $uri =404;
+        }
+
+        return 404;
+    }
+
+    # Pages: checked with the app first (CNT-005..007).
+    location ~* \.html?$ {
+        include /etc/nginx/conf.d/html.inc;
+        try_files $uri =404;
+    }
+
+    # Assets of allowed types; short caching so a takedown is not outlived by caches.
+    location ~* \.(js|mjs|css|json|xml|xsd|dtd|txt|md|vtt|srt|csv|svg|png|jpe?g|gif|webp|avif|ico|bmp|woff2?|ttf|otf|eot|mp3|m4a|aac|wav|ogg|oga|mp4|m4v|webm|ogv|pdf|wasm)$ {
+        include /etc/nginx/conf.d/headers.inc;
+        add_header Cache-Control "public, max-age=300" always;
+        try_files $uri =404;
+    }
+
+    # Directories, the bare host and every other extension.
+    location / {
+        return 404;
+    }
+
+    location = /__kursvia_auth {
+        internal;
+        proxy_pass ${AUTH_URL};
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header Cookie "";
+        proxy_set_header Authorization "";
+        proxy_set_header X-Original-Host $host;
+        proxy_set_header X-Original-URI $request_uri;
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 5s;
+    }
+
+    location @denied {
+        include /etc/nginx/conf.d/headers.inc;
+        if ($content_status = 410) {
+            return 410;
+        }
+        if ($content_status = 404) {
+            return 404;
+        }
+        return 403;
+    }
+}

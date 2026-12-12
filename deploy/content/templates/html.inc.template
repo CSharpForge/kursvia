@@ -1,0 +1,15 @@
+# Every HTML page: refuse top-level loads (CNT-007), ask the app (CNT-005, CNT-012), then send the page's CSP with
+# the frame-ancestors the app returned (CNT-006). Authoring tools need inline scripts and eval; the per-package
+# origin is the protection, connect-src and form-action limit what a page can send out.
+if ($http_sec_fetch_dest !~ "^(|iframe|frame)$") {
+    return 403;
+}
+
+auth_request /__kursvia_auth;
+auth_request_set $frame_ancestors $upstream_http_x_frame_ancestors;
+auth_request_set $content_status $upstream_http_x_content_status;
+error_page 403 = @denied;
+
+include /etc/nginx/conf.d/headers.inc;
+add_header Cache-Control "no-cache" always;
+add_header Content-Security-Policy "frame-ancestors $frame_ancestors; default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ${APP_ORIGIN}; frame-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'" always;

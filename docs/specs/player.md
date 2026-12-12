@@ -14,12 +14,12 @@ customer's LMS (dispatch) or to Kursvia (embed).
 - **PLY-001** The player MUST use scorm-again (MIT) at a pinned version, served from Kursvia's own files, never a CDN. — tests: pending
 - **PLY-002** The player page MUST expose `window.API` for SCORM 1.2 packages and `window.API_1484_11` for SCORM 2004, so a SCO that searches its parent frames finds it. — tests: pending
 - **PLY-003** The SCO MUST run in a child iframe with `sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"` (no top navigation), loaded from the same label origin. — tests: pending
-- **PLY-004** The player MUST refuse to start without a valid launch token (signed, bound to the label and the launch mode, at most 2 hours old) and show a plain message instead. — tests: pending
+- **PLY-004** The player MUST refuse to start without a valid launch token (signed, bound to the label and the launch mode, at most 2 hours old) and show a plain message instead. — tests: ContentAccessTests, ContentServerTests, LaunchTokenTests
 - **PLY-005** In dispatch mode the player MUST act as scorm-again's cross-frame API and send every call to the parent stub; in embed mode it MUST commit to the Kursvia tracking API. — tests: pending
 - **PLY-006** For multi-SCO packages the player MUST offer the organisation's items in manifest order and launch the selected SCO. — tests: pending
 - **PLY-007** The player MUST show a small "Report this content" link that opens the abuse form on the app domain in a new tab. — tests: pending
 - **PLY-008** The vendored scorm-again files (`deploy/content/player/vendor/scorm-again/`) MUST be byte-identical to the npm release named in its `VERSION` file, which records each file's SHA-256 and the release's npm integrity hash, together with the MIT `LICENSE`. — tests: pending
-- **PLY-009** A launch token MUST be `base64url(payload).base64url(HMAC-SHA256(payload))` with the key `Launch:SigningKey` (at least 32 random bytes); the payload holds the label, the mode (dispatch or embed), the source id, the SCORM version, the launch path and the expiry. Verification MUST compare signatures in constant time and refuse a token for another label, an expired one, or one signed with another key. — tests: pending
+- **PLY-009** A launch token MUST be `base64url(payload).base64url(HMAC-SHA256(payload))` with the key `Launch:SigningKey` (at least 32 random bytes); the payload holds the label, the mode (dispatch or embed), the source id, the SCORM version, the launch path and the expiry. Verification MUST compare signatures in constant time and refuse a token for another label, an expired one, or one signed with another key. — tests: LaunchTokenTests
 
 ## Behaviour and edge cases
 
@@ -50,3 +50,4 @@ No full SCORM 2004 sequencing and navigation; no AICC; no cmi5/xAPI.
 
 - 2026-12-12: First draft (PLY-001..007).
 - 2026-12-12: scorm-again 3.7.0 vendored from npm (integrity checked); vendoring and token format specified (PLY-008, PLY-009).
+- 2026-12-12: Launch tokens and the player page's token check built and tested (PLY-004, PLY-009).
