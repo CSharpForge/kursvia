@@ -22,6 +22,89 @@ namespace Kursvia.Infrastructure.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Kursvia.Core.Embeds.Attempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CmiJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Completion")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("EmbedId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LearnerKey")
+                        .IsRequired()
+                        .HasMaxLength(110)
+                        .HasColumnType("nvarchar(110)");
+
+                    b.Property<decimal?>("Score")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("decimal(12,4)");
+
+                    b.Property<string>("Success")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VersionId");
+
+                    b.HasIndex("EmbedId", "UpdatedAt");
+
+                    b.HasIndex("EmbedId", "VersionId", "LearnerKey")
+                        .IsUnique();
+
+                    b.ToTable("Attempts");
+                });
+
+            modelBuilder.Entity("Kursvia.Core.Embeds.Embed", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AllowedSites")
+                        .IsRequired()
+                        .HasMaxLength(6000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(6000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("LaunchCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<Guid>("PackageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PackageId");
+
+                    b.ToTable("Embeds");
+                });
+
             modelBuilder.Entity("Kursvia.Core.Packages.Package", b =>
                 {
                     b.Property<Guid>("Id")
@@ -137,6 +220,30 @@ namespace Kursvia.Infrastructure.Data.Migrations
                     b.HasIndex("State", "NextAttemptAt");
 
                     b.ToTable("PackageVersions");
+                });
+
+            modelBuilder.Entity("Kursvia.Core.Embeds.Attempt", b =>
+                {
+                    b.HasOne("Kursvia.Core.Embeds.Embed", null)
+                        .WithMany()
+                        .HasForeignKey("EmbedId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Kursvia.Core.Packages.PackageVersion", null)
+                        .WithMany()
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Kursvia.Core.Embeds.Embed", b =>
+                {
+                    b.HasOne("Kursvia.Core.Packages.Package", null)
+                        .WithMany()
+                        .HasForeignKey("PackageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Kursvia.Core.Packages.PackageVersion", b =>

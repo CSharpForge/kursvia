@@ -52,7 +52,10 @@ public static class DependencyInjection
         services.AddScoped<IUsageReader>(sp => sp.GetRequiredService<EfPackageStore>());
         services.AddScoped<IVersionWorklist>(sp => sp.GetRequiredService<EfPackageStore>());
         services.AddScoped<ILabelDirectory>(sp => sp.GetRequiredService<EfPackageStore>());
-        services.AddScoped<IEmbeddersReader>(sp => sp.GetRequiredService<EfPackageStore>());
+        services.AddScoped<EfEmbedStore>();
+        services.AddScoped<IEmbedRepository>(sp => sp.GetRequiredService<EfEmbedStore>());
+        services.AddScoped<IAttemptRepository>(sp => sp.GetRequiredService<EfEmbedStore>());
+        services.AddScoped<IEmbeddersReader>(sp => sp.GetRequiredService<EfEmbedStore>());
 
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.Section));
         services.Configure<ContentStoreOptions>(configuration.GetSection(ContentStoreOptions.Section));

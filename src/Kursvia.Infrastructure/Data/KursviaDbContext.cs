@@ -1,3 +1,4 @@
+using Kursvia.Core.Embeds;
 using Kursvia.Core.Packages;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -9,6 +10,10 @@ public sealed class KursviaDbContext(DbContextOptions<KursviaDbContext> options)
     public DbSet<Package> Packages => Set<Package>();
 
     public DbSet<PackageVersion> PackageVersions => Set<PackageVersion>();
+
+    public DbSet<Embed> Embeds => Set<Embed>();
+
+    public DbSet<Attempt> Attempts => Set<Attempt>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -48,6 +53,37 @@ public sealed class KursviaDbContext(DbContextOptions<KursviaDbContext> options)
             v.HasIndex(x => new { x.State, x.LastScannedAt });
             v.HasIndex(x => new { x.State, x.CreatedAt });
             v.HasIndex(x => x.PackageId);
+        });
+
+        modelBuilder.Entity<Embed>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.HasOne<Package>().WithMany().HasForeignKey(x => x.PackageId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Name).HasMaxLength(Embed.MaxNameLength);
+            e.Property(x => x.AllowedSites)
+                .HasConversion(s => s.ToString(), text => AllowedSites.Parse(text.Split(' ', StringSplitOptions.RemoveEmptyEntries)))
+                .HasMaxLength(6000)
+                .IsUnicode(false)
+                .IsRequired();
+            e.HasIndex(x => x.PackageId);
+        });
+
+        modelBuilder.Entity<Attempt>(a =>
+        {
+            a.HasKey(x => x.Id);
+            a.Property(x => x.Id).ValueGeneratedNever();
+            a.HasOne<Embed>().WithMany().HasForeignKey(x => x.EmbedId).OnDelete(DeleteBehavior.Cascade);
+
+            // No cascade from versions: SQL Server allows only one cascade path (package -> embed -> attempt).
+            a.HasOne<PackageVersion>().WithMany().HasForeignKey(x => x.VersionId).OnDelete(DeleteBehavior.NoAction);
+            a.Property(x => x.LearnerKey).HasMaxLength(110).IsRequired();
+            a.Property(x => x.CmiJson).IsRequired();
+            a.Property(x => x.Completion).HasMaxLength(32).IsRequired();
+            a.Property(x => x.Success).HasMaxLength(32).IsRequired();
+            a.Property(x => x.Score).HasPrecision(12, 4);
+            a.HasIndex(x => new { x.EmbedId, x.VersionId, x.LearnerKey }).IsUnique();
+            a.HasIndex(x => new { x.EmbedId, x.UpdatedAt });
         });
     }
 }
