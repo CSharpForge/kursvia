@@ -36,3 +36,35 @@ public class StartupSettingsTests
         Assert.Equal(missing, ex.Setting);
     }
 }
+
+/// <summary>OPS-007 for the web app's content settings, including a signing key that is too short or not base64.</summary>
+public class ContentAccessSettingsTests
+{
+    private static readonly Dictionary<string, string?> Complete = new()
+    {
+        ["Content:Domain"] = "kursvia-content.test",
+        ["App:Origin"] = "https://kursvia.test",
+        ["Launch:SigningKey"] = Convert.ToBase64String(new byte[32]),
+    };
+
+    [Fact]
+    public void Complete_settings_register()
+    {
+        new ServiceCollection().AddKursviaContentAccess(new ConfigurationBuilder().AddInMemoryCollection(Complete).Build());
+    }
+
+    [Theory]
+    [InlineData("Content:Domain", null)]
+    [InlineData("App:Origin", null)]
+    [InlineData("Launch:SigningKey", null)]
+    [InlineData("Launch:SigningKey", "not base64!")]
+    [InlineData("Launch:SigningKey", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    public void A_missing_or_unusable_setting_is_named(string key, string? value)
+    {
+        var settings = new Dictionary<string, string?>(Complete) { [key] = value };
+
+        var ex = Assert.Throws<MissingSettingException>(() =>
+            new ServiceCollection().AddKursviaContentAccess(new ConfigurationBuilder().AddInMemoryCollection(settings).Build()));
+        Assert.Equal(key, ex.Setting);
+    }
+}

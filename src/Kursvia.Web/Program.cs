@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddKursviaCore(builder.Configuration);
+builder.Services.AddKursviaContentAccess(builder.Configuration);
 builder.Services.AddControllers();
 
 // Accounts arrive with accounts.md (ASP.NET Core Identity); until then a cookie scheme keeps every endpoint closed.

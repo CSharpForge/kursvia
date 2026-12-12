@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Kursvia.Core.Abstractions;
+using Kursvia.Core.Launch;
 using Kursvia.Core.Pipeline;
 using Kursvia.Core.Pipeline.Steps;
 using Kursvia.Core.Processing;
@@ -50,6 +51,8 @@ public static class DependencyInjection
         services.AddScoped<IPackageRepository>(sp => sp.GetRequiredService<EfPackageStore>());
         services.AddScoped<IUsageReader>(sp => sp.GetRequiredService<EfPackageStore>());
         services.AddScoped<IVersionWorklist>(sp => sp.GetRequiredService<EfPackageStore>());
+        services.AddScoped<ILabelDirectory>(sp => sp.GetRequiredService<EfPackageStore>());
+        services.AddScoped<IEmbeddersReader>(sp => sp.GetRequiredService<EfPackageStore>());
 
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.Section));
         services.Configure<ContentStoreOptions>(configuration.GetSection(ContentStoreOptions.Section));
@@ -88,6 +91,34 @@ public static class DependencyInjection
         services.AddScoped<PackageProcessor>();
         services.AddScoped<UploadJanitor>();
         services.AddScoped<Rescanner>();
+        return services;
+    }
+
+    /// <summary>What only the web app needs: launch tokens and the content-auth rules (content-serving.md, player.md).</summary>
+    public static IServiceCollection AddKursviaContentAccess(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var contentDomain = Required(configuration, "Content:Domain");
+        var appOrigin = Required(configuration, "App:Origin");
+        byte[] key;
+        try
+        {
+            key = Convert.FromBase64String(Required(configuration, "Launch:SigningKey"));
+        }
+        catch (FormatException)
+        {
+            throw new MissingSettingException("Launch:SigningKey");
+        }
+
+        if (key.Length < LaunchSigningKey.MinimumBytes)
+        {
+            throw new MissingSettingException("Launch:SigningKey");
+        }
+
+        services.AddSingleton<ILaunchTokens>(new LaunchTokens(new LaunchSigningKey(key)));
+        services.AddSingleton(new ContentAccessOptions(contentDomain, appOrigin));
+        services.AddScoped<ContentAccess>();
         return services;
     }
 

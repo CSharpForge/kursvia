@@ -54,6 +54,10 @@ public sealed class KursviaFactory : WebApplicationFactory<Program>, IAsyncLifet
                 ["Content:Root"] = Path.Combine(StorageRoot, "content"),
                 ["Uploads:ChunkSize"] = "4",
                 ["Quotas:PackageBytes"] = "1000",
+                ["Content:Domain"] = "content.kursvia.test",
+                ["App:Origin"] = "https://app.kursvia.test",
+                ["Internal:Port"] = "8090",
+                ["Launch:SigningKey"] = Convert.ToBase64String(new byte[32]),
             };
             foreach (var (key, value) in ExtraSettings)
             {

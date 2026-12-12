@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Kursvia.Infrastructure.Data;
 
 /// <summary>Packages and versions in SQL Server. One instance per unit of work (a request, or one worker iteration).</summary>
-public sealed class EfPackageStore(KursviaDbContext db) : IPackageRepository, IUsageReader, IVersionWorklist
+public sealed class EfPackageStore(KursviaDbContext db) : IPackageRepository, IUsageReader, IVersionWorklist, ILabelDirectory, IEmbeddersReader
 {
     private const int ClaimRetries = 10;
 
@@ -94,4 +94,12 @@ public sealed class EfPackageStore(KursviaDbContext db) : IPackageRepository, IU
             .OrderBy(v => v.LastScannedAt)
             .Take(max)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<PackageState?> FindStateAsync(ContentLabel label, CancellationToken cancellationToken) =>
+        await db.PackageVersions.Where(v => v.Label == label).Select(v => (PackageState?)v.State)
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Embeds and dispatches are not built yet (iframe-embed.md, dispatch.md): only the app may frame content.</summary>
+    public Task<IReadOnlyList<string>> AllowedOriginsAsync(ContentLabel label, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<string>>([]);
 }
