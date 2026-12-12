@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Kursvia.Core.Abstractions;
+using Kursvia.Core.Dispatches;
 using Kursvia.Core.Embeds;
 using Kursvia.Core.Launch;
 using Kursvia.Core.Pipeline;
@@ -137,6 +138,8 @@ public static class DependencyInjection
         services.AddScoped<EmbedLauncher>();
         services.AddScoped<Tracker>();
         services.AddScoped<EmbedResults>();
+        services.AddScoped<DispatchService>();
+        services.AddScoped<DispatchLauncher>();
         return services;
     }
 

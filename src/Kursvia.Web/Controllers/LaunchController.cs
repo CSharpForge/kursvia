@@ -1,17 +1,33 @@
+using Kursvia.Core.Dispatches;
 using Kursvia.Core.Embeds;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Kursvia.Web.Controllers;
 
+public sealed record DispatchLaunchBody(string? Url, string? Origin, string? Error);
+
 /// <summary>
-/// The public embed URL <c>/e/{embed}</c> (iframe-embed.md EMB-002). Learners open it inside the customer's iframe, so it
-/// needs no sign-in; it either redirects to the player with a fresh token or shows a plain page the allowed sites may frame.
+/// Public launches, no sign-in. The embed URL <c>/e/{embed}</c> (iframe-embed.md EMB-002) redirects to the player or shows a
+/// plain page the allowed sites may frame; <c>/api/dispatches/{id}/launch</c> (dispatch.md DSP-004) answers a dispatch stub
+/// in any LMS with the player URL and the label origin it may trust.
 /// </summary>
 [ApiController]
-[Route("e")]
-public sealed class LaunchController(EmbedLauncher launcher) : ControllerBase
+public sealed class LaunchController(EmbedLauncher launcher, DispatchLauncher dispatchLauncher) : ControllerBase
 {
-    [HttpGet("{id:guid}")]
+    [HttpGet("api/dispatches/{id:guid}/launch")]
+    public async Task<IActionResult> LaunchDispatch(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await dispatchLauncher.LaunchAsync(id, Request.Headers.Origin, cancellationToken);
+
+        // Any LMS may ask, but never with cookies; the answer carries a launch token, so it is never cached.
+        Response.Headers.AccessControlAllowOrigin = "*";
+        Response.Headers.CacheControl = "no-store";
+        return result.Kind == DispatchLaunchKind.Ok
+            ? Ok(new DispatchLaunchBody(result.Url, result.Origin, null))
+            : StatusCode(result.Status, new DispatchLaunchBody(null, null, result.Error));
+    }
+
+    [HttpGet("e/{id:guid}")]
     public async Task<IActionResult> Launch(Guid id, [FromQuery] string? learner, CancellationToken cancellationToken)
     {
         var result = await launcher.LaunchAsync(id, learner, cancellationToken);
