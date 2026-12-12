@@ -68,6 +68,28 @@ public partial class PlayerFilesTests
     }
 
     [Fact]
+    public void Embeds_send_an_anonymous_learner_id_kept_in_the_labels_storage()
+    {
+        var script = Read("player.js");
+
+        Assert.Contains("localStorage", script, StringComparison.Ordinal);
+        Assert.Contains("'kursvia.learner'", script, StringComparison.Ordinal);
+        Assert.Contains("crypto.getRandomValues", script, StringComparison.Ordinal);
+        Assert.Contains("&learner=", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Embeds_resume_saved_state_before_the_course_starts_without_cookies()
+    {
+        var script = Read("player.js");
+
+        Assert.Contains("credentials: 'omit'", script, StringComparison.Ordinal);
+        Assert.Contains("loadFromJSON(saved.cmi)", script, StringComparison.Ordinal);
+        Assert.True(script.IndexOf("loadFromJSON(saved.cmi)", StringComparison.Ordinal) < script.LastIndexOf("start();", StringComparison.Ordinal),
+            "The saved state must be loaded before the course frame starts.");
+    }
+
+    [Fact]
     public void Vendored_scorm_again_matches_its_recorded_release()
     {
         var vendor = Path.Combine(PlayerDir, "vendor", "scorm-again");

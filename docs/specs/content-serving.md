@@ -43,7 +43,8 @@ loading is refused (CNT-007) and the player sandboxes the SCO frame (player.md).
 
 ## Configuration
 
-`Content:Domain` (for example `kursvia-content.com`), `Content:Root`, `App:Domain`, `Internal:Port` (8090). nginx gets
+`Content:Domain` (for example `kursvia-content.com`), `Content:Scheme` (`https`; `http` only for local checks),
+`Content:Root`, `App:Domain`, `Internal:Port` (8090). nginx gets
 `CONTENT_DOMAIN`, `APP_ORIGIN` and `AUTH_URL` as environment variables, substituted into
 `deploy/content/templates/default.conf.template` by the official image's template mechanism.
 
@@ -52,6 +53,9 @@ loading is refused (CNT-007) and the player sandboxes the SCO frame (player.md).
 `tests/Kursvia.Content.Tests` start the real nginx container (Testcontainers) with a fake `content-auth` and check
 every status code, header and refusal above; a browser check in Chrome confirms label A cannot read label B's
 `localStorage`.
+
+Content addresses never carry a port: the content server must answer on the scheme's standard port (443 behind the
+proxy), as the browser check found when nginx was on another port.
 
 ## Known limitations
 
@@ -66,3 +70,4 @@ A package can still show misleading content inside a customer's LMS frame; that 
 - 2026-12-12: content-auth denies with 403 + `X-Content-Status`, because nginx auth_request treats any other status as an error (CNT-012).
 - 2026-12-12: nginx config (`deploy/content/templates`, image `nginxinc/nginx-unprivileged:1.30-alpine`) built and tested against the real container; tests found that root-owned tmpfs mounts leave nginx without a config and that the label regex must be quoted (CNT-009). The compose file that applies CNT-009 in production is still to come.
 - 2026-12-12: `frame-ancestors` includes `'self'`, found in a browser check: the SCO's parent is the player on the same origin (CNT-006).
+- 2026-12-12: `Content:Scheme` documented; content is served on the scheme's standard port (found in the embed browser check).

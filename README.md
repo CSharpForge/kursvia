@@ -7,8 +7,8 @@ Every file is checked before it goes live, and every course runs in its own isol
 ![.NET 10](https://img.shields.io/badge/.NET-10-2742C4)
 ![SCORM 1.2 and 2004](https://img.shields.io/badge/SCORM-1.2%20%7C%202004-2742C4)
 
-> **Status: early development.** The upload pipeline, the isolated content server and the course player are built
-> and tested; the web interface and the dispatch zip are next. Nothing is deployed publicly yet. See
+> **Status: early development.** The upload pipeline, the isolated content server, the course player and iframe
+> embeds are built and tested; the dispatch zip and the web interface are next. Nothing is deployed publicly yet. See
 > [what works today](#what-works-today).
 
 ---
@@ -87,8 +87,8 @@ contains them in the browser:
 | Chunked upload API with quotas (2 GB storage, 500 MB per course, 50 courses, 20 uploads a day) | Built and tested |
 | Check pipeline and worker (scan, unpack, file rules, manifest, publish, retries, rescans) | Built and tested, end to end with real ClamAV and SQL Server |
 | Content server (nginx) with per-version origins and content checks | Built and tested against the real container |
-| Player with scorm-again 3.7.0 | Built; checked in Chrome with a SCORM 1.2 course |
-| Iframe embeds with learner tracking and results | In progress: services and storage done, web endpoints next |
+| Player with scorm-again 3.7.0 | Built; checked in Chrome with a SCORM 1.2 course, including resume |
+| Iframe embeds with learner tracking, resume and results (JSON and CSV) | Built and tested; checked end to end in Chrome |
 | Dispatch zip for LMSs | Planned |
 | Accounts, dashboard and the public website | Planned (design chosen) |
 | cmi5, xAPI, AICC, LTI, full SCORM 2004 sequencing | Not planned for the first version |
@@ -115,6 +115,7 @@ when a required one is missing.
 | `Storage:QuarantineRoot`, `Storage:WorkRoot`, `Content:Root` | `/srv/quarantine`, `/srv/work`, `/srv/content` (one file system) | web, worker |
 | `ClamAv:Host`, `ClamAv:Port` | `clamav`, `3310` | worker |
 | `Content:Domain`, `App:Origin` | `example-content.com`, `https://example.com` | web |
+| `Content:Scheme` | `https` (content is always served on the scheme's standard port) | web |
 | `Launch:SigningKey` | 32+ random bytes, base64 | web |
 | `Internal:Port` | `8090` (never published; nginx asks the app here) | web |
 
@@ -125,7 +126,7 @@ The content server lives in [`deploy/content`](deploy/content); the VM firewall 
 ```
 src/Kursvia.Core            domain, pipeline steps, services; no framework dependencies
 src/Kursvia.Infrastructure  EF Core (SQL Server), ClamAV client, zip and manifest handling, storage
-src/Kursvia.Web             upload, embed, launch and tracking APIs; content-auth for nginx
+src/Kursvia.Web             upload, embed, launch (/e/{id}) and tracking APIs; content-auth for nginx
 src/Kursvia.Worker          runs the check pipeline, retries, clean-up and rescans
 deploy/content              nginx templates and the player (with vendored scorm-again)
 docs/specs                  one spec per feature: the contract for what the code must do

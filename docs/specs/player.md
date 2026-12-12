@@ -15,7 +15,7 @@ customer's LMS (dispatch) or to Kursvia (embed).
 - **PLY-002** The player page MUST expose `window.API` for SCORM 1.2 packages and `window.API_1484_11` for SCORM 2004, so a SCO that searches its parent frames finds it. — tests: PlayerFilesTests, manual
 - **PLY-003** The SCO MUST run in a child iframe with `sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"` (no top navigation), loaded from the same label origin. — tests: PlayerFilesTests, manual
 - **PLY-004** The player MUST refuse to start without a valid launch token (signed, bound to the label and the launch mode, at most 2 hours old) and show a plain message instead. — tests: ContentAccessTests, ContentServerTests, LaunchTokenTests
-- **PLY-005** In dispatch mode the player MUST act as scorm-again's cross-frame API and send every call to the parent stub; in embed mode it MUST commit to the Kursvia tracking API. — tests: PlayerFilesTests, pending
+- **PLY-005** In dispatch mode the player MUST act as scorm-again's cross-frame API and send every call to the parent stub; in embed mode it MUST commit to the Kursvia tracking API. — tests: PlayerFilesTests, manual, pending
 - **PLY-006** For multi-SCO packages the player MUST offer the organisation's items in manifest order and launch the selected SCO. (Until then the token carries the first SCO's launch path.) — tests: pending
 - **PLY-007** The player MUST show a small "Report this content" link that opens the abuse form on the app domain in a new tab. — tests: PlayerFilesTests
 - **PLY-008** The vendored scorm-again files (`deploy/content/player/vendor/scorm-again/`) MUST be byte-identical to the npm release named in its `VERSION` file, which records each file's SHA-256 and the release's npm integrity hash, together with the MIT `LICENSE`. — tests: PlayerFilesTests
@@ -56,3 +56,4 @@ No full SCORM 2004 sequencing and navigation; no AICC; no cmi5/xAPI.
 - 2026-12-12: Launch tokens and the player page's token check built and tested (PLY-004, PLY-009).
 - 2026-12-12: Token payload gains the app origin and text names for mode and version, for the static player page (PLY-009).
 - 2026-12-12: Player page, script and vendored scorm-again 3.7.0 built (PLY-001..003, 007, 008). A browser check found that the launch path must be resolved from the package root (`/` + path), not from `/_p/`. Embed commits point at `/api/tracking/{embed}` (built with iframe-embed.md); dispatch relay waits for the stub (PLY-005).
+- 2026-12-12: Embed mode complete (anonymous learner id, resume via scorm-again's `loadFromJSON`, commits to tracking), checked in Chrome; dispatch relay still waits for the stub (PLY-005).

@@ -50,28 +50,80 @@
 
   document.getElementById('report').href = grant.a + '/report?label=' + encodeURIComponent(grant.l);
 
+  // EMB-004: a random id for this browser, kept in this course origin's storage; session-only when storage is blocked.
+  function anonymousLearner() {
+    var key = 'kursvia.learner';
+    var id = null;
+    try {
+      id = window.localStorage.getItem(key);
+    } catch (e) {
+      id = null;
+    }
+
+    if (id && /^[A-Za-z0-9_-]{16,64}$/.test(id)) {
+      return id;
+    }
+
+    var bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    id = btoa(String.fromCharCode.apply(null, bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    try {
+      window.localStorage.setItem(key, id);
+    } catch (e) {
+      // Third-party storage may be blocked: progress then lasts for this visit only.
+    }
+
+    return id;
+  }
+
+  function start() {
+    frame.addEventListener('load', function () {
+      status.hidden = true;
+    });
+    frame.src = '/' + grant.h;
+  }
+
   if (grant.m === 'Dispatch') {
     // The real SCORM API lives in the learner's LMS; relay every call to the dispatch stub that framed us (DSP-003).
     var relay = new window.CrossFrameAPI('*', window.parent);
     window.API = relay;
     window.API_1484_11 = relay;
-  } else {
-    // Embed: results go to Kursvia's tracking API (EMB-003); the token proves which embed and label they belong to.
-    var settings = {
-      autocommit: true,
-      autocommitSeconds: 30,
-      logLevel: 4,
-      lmsCommitUrl: grant.a + '/api/tracking/' + encodeURIComponent(grant.s) + '?t=' + encodeURIComponent(token)
-    };
-    if (grant.v === 'Scorm12') {
-      window.API = new window.Scorm12API(settings);
-    } else {
-      window.API_1484_11 = new window.Scorm2004API(settings);
-    }
+    start();
+    return;
   }
 
-  frame.addEventListener('load', function () {
-    status.hidden = true;
-  });
-  frame.src = '/' + grant.h;
+  // Embed: results go to Kursvia's tracking API (EMB-003); the token proves which embed and label they belong to, and
+  // carries the customer's learner value when there is one (EMB-004).
+  var tracking = grant.a + '/api/tracking/' + encodeURIComponent(grant.s) + '?t=' + encodeURIComponent(token) +
+    (grant.u ? '' : '&learner=' + encodeURIComponent(anonymousLearner()));
+  var settings = {
+    autocommit: true,
+    autocommitSeconds: 30,
+    logLevel: 4,
+    lmsCommitUrl: tracking
+  };
+  var api;
+  if (grant.v === 'Scorm12') {
+    api = new window.Scorm12API(settings);
+    window.API = api;
+  } else {
+    api = new window.Scorm2004API(settings);
+    window.API_1484_11 = api;
+  }
+
+  // EMB-007: load what this learner saved last time before the course asks for it.
+  fetch(tracking, { method: 'GET', mode: 'cors', credentials: 'omit' })
+    .then(function (response) { return response.ok ? response.json() : {}; })
+    .catch(function () { return {}; })
+    .then(function (saved) {
+      if (saved && saved.cmi) {
+        try {
+          api.loadFromJSON(saved.cmi);
+        } catch (e) {
+          // A saved state the runtime refuses is skipped; the learner starts fresh rather than not at all.
+        }
+      }
+
+      start();
+    });
 }());
