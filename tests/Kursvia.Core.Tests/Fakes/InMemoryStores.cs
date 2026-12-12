@@ -224,3 +224,29 @@ public sealed class InMemoryEmbedStore(InMemoryPackageStore packages) : IEmbedRe
     public Task<PackageVersion?> FindVersionAsync(ContentLabel label, CancellationToken cancellationToken) =>
         Task.FromResult(packages.Versions.FirstOrDefault(v => v.Label == label));
 }
+
+/// <summary>Dispatches in memory, owner-scoped through the package store.</summary>
+public sealed class InMemoryDispatchStore(InMemoryPackageStore packages) : IDispatchRepository
+{
+    public List<Kursvia.Core.Dispatches.Dispatch> Dispatches { get; } = [];
+
+    public Task<Kursvia.Core.Dispatches.Dispatch?> FindAsync(Guid dispatchId, CancellationToken cancellationToken) =>
+        Task.FromResult(Dispatches.FirstOrDefault(d => d.Id == dispatchId));
+
+    public Task<Kursvia.Core.Dispatches.Dispatch?> FindOwnedAsync(Guid ownerId, Guid dispatchId, CancellationToken cancellationToken) =>
+        Task.FromResult(Dispatches.FirstOrDefault(d => d.Id == dispatchId && packages.Packages.Any(p => p.Id == d.PackageId && p.OwnerId == ownerId)));
+
+    public Task<IReadOnlyList<Kursvia.Core.Dispatches.Dispatch>> ListForPackageAsync(Guid packageId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Kursvia.Core.Dispatches.Dispatch>>(Dispatches.Where(d => d.PackageId == packageId).ToList());
+
+    public void Add(Kursvia.Core.Dispatches.Dispatch dispatch) => Dispatches.Add(dispatch);
+
+    public void Remove(Kursvia.Core.Dispatches.Dispatch dispatch) => Dispatches.Remove(dispatch);
+}
+
+public sealed class FakeDispatchAssets : IDispatchAssets
+{
+    public byte[] StubScript { get; } = "/* stub */"u8.ToArray();
+
+    public byte[] CrossFrameLms { get; } = "/* cross-frame-lms */"u8.ToArray();
+}
