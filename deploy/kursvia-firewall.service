@@ -1,0 +1,12 @@
+[Unit]
+Description=Kursvia firewall (published ports only from NPM; containers reach only SQL Server and ClamAV on the LAN)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/kursvia/deploy/firewall.sh
+
+[Install]
+WantedBy=multi-user.target

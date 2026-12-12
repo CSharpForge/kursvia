@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kursvia.Core/Kursvia.Core.csproj" />
+    <Project Path="src/Kursvia.Infrastructure/Kursvia.Infrastructure.csproj" />
+    <Project Path="src/Kursvia.Web/Kursvia.Web.csproj" />
+    <Project Path="src/Kursvia.Worker/Kursvia.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kursvia.Content.Tests/Kursvia.Content.Tests.csproj" />
+    <Project Path="tests/Kursvia.Core.Tests/Kursvia.Core.Tests.csproj" />
+    <Project Path="tests/Kursvia.Infrastructure.Tests/Kursvia.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Kursvia.Web.Tests/Kursvia.Web.Tests.csproj" />
+  </Folder>
+</Solution>

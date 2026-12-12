@@ -1,0 +1,16 @@
+root = true
+
+[*]
+indent_style = space
+insert_final_newline = true
+charset = utf-8
+
+[*.cs]
+indent_size = 4
+
+[*.{csproj,props,json,yml,yaml}]
+indent_size = 2
+
+# Test names read as sentences (Every_spec_has_a_change_log), the convention used in Fortlens too.
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none

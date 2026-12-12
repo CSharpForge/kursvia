@@ -1,0 +1,48 @@
+# Spec: Player
+
+Status: Draft
+ID prefix: PLY
+Owner area: `src/Kursvia.Web/Player` (built files deployed to the content root `_p/`), `Kursvia.Web` (launch endpoints)
+
+## Purpose
+
+Run a SCORM 1.2 or 2004 package in a browser with a standards-conforming runtime API, whether the results go to the
+customer's LMS (dispatch) or to Kursvia (embed).
+
+## Requirements
+
+- **PLY-001** The player MUST use scorm-again (MIT) at a pinned version, served from Kursvia's own files, never a CDN. — tests: pending
+- **PLY-002** The player page MUST expose `window.API` for SCORM 1.2 packages and `window.API_1484_11` for SCORM 2004, so a SCO that searches its parent frames finds it. — tests: pending
+- **PLY-003** The SCO MUST run in a child iframe with `sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"` (no top navigation), loaded from the same label origin. — tests: pending
+- **PLY-004** The player MUST refuse to start without a valid launch token (signed, bound to the label and the launch mode, at most 2 hours old) and show a plain message instead. — tests: pending
+- **PLY-005** In dispatch mode the player MUST act as scorm-again's cross-frame API and send every call to the parent stub; in embed mode it MUST commit to the Kursvia tracking API. — tests: pending
+- **PLY-006** For multi-SCO packages the player MUST offer the organisation's items in manifest order and launch the selected SCO. — tests: pending
+- **PLY-007** The player MUST show a small "Report this content" link that opens the abuse form on the app domain in a new tab. — tests: pending
+
+## Behaviour and edge cases
+
+Commit happens on `LMSCommit`/`Commit`, on `LMSFinish`/`Terminate`, and on `pagehide` (using `sendBeacon` in embed
+mode). Full SCORM 2004 sequencing (rollup, navigation requests between SCOs driven by sequencing rules) is out of
+scope for the first version; single-SCO packages, which most authoring tools export, behave fully.
+
+## Security and privacy notes
+
+The launch token only lets the holder open that label's player in that mode; it carries no account data. The player
+never reads cookies or storage of any other origin.
+
+## Configuration
+
+`Player:ScormAgainVersion` (documented, pinned in `package.json`/lock file), `Launch:TokenLifetimeMinutes` (120).
+
+## Verification
+
+Browser checks in Chrome with sample SCORM 1.2 and 2004 packages; unit tests for token signing and validation; a
+test that the served player HTML contains the sandbox attribute and no external script URL.
+
+## Known limitations
+
+No full SCORM 2004 sequencing and navigation; no AICC; no cmi5/xAPI.
+
+## Change log
+
+- 2026-12-12: First draft (PLY-001..007).
