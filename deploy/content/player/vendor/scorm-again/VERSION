@@ -1,0 +1,9 @@
+# scorm-again, copied unchanged from the npm release (player.md PLY-008). To update: npm pack the new version,
+# check its integrity against the registry, copy the same four files, and update these lines.
+version 3.7.0
+source https://registry.npmjs.org/scorm-again/-/scorm-again-3.7.0.tgz
+integrity sha512-N5qre1H7ZzTyL38Rogn0rbWJ/DECUv9Db+y2wgbnOnG8b9SvMax8Z1OTs2fuKfBPTscRB4ac5RCV6JxVxrw9vQ==
+sha256 f754adfc7464a68058ed708c6139080c2ee61567584370ac52c961f5ad7ec045 scorm-again.min.js
+sha256 3af13f0b5f8250c9611e52e8542a9f429c78116a30ca34e640ee967378497439 cross-frame-api.min.js
+sha256 31e80148b8293ac011986406322dcde9b1873cadbc2643ce3929089ac420e5f1 cross-frame-lms.min.js
+sha256 383b85b370e8da44abc86c714c6032ebc95eeae5f62f9080daf399eaded0e536 LICENSE

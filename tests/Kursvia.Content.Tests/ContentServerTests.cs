@@ -22,7 +22,8 @@ public sealed class ContentServerTests(ContentServerFixture server) : IClassFixt
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var csp = Header(response, "Content-Security-Policy")!;
-        Assert.Contains("frame-ancestors https://app.kursvia.test https://lms.example.edu;", csp, StringComparison.Ordinal);
+        // 'self': the course page's parent is the player on the same origin (found in a browser check).
+        Assert.Contains("frame-ancestors 'self' https://app.kursvia.test https://lms.example.edu;", csp, StringComparison.Ordinal);
         Assert.Contains("connect-src 'self' https://app.kursvia.test;", csp, StringComparison.Ordinal);
         Assert.Contains("form-action 'self'", csp, StringComparison.Ordinal);
         Assert.Contains("object-src 'none'", csp, StringComparison.Ordinal);

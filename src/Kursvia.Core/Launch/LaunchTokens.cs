@@ -12,7 +12,7 @@ public enum LaunchMode
 }
 
 /// <summary>What a launch token allows: open this label's player in this mode, for this source, until it expires.</summary>
-public sealed record LaunchGrant(ContentLabel Label, LaunchMode Mode, Guid SourceId, ScormVersion Version, string LaunchHref, DateTimeOffset ExpiresAt);
+public sealed record LaunchGrant(ContentLabel Label, LaunchMode Mode, Guid SourceId, ScormVersion Version, string LaunchHref, string AppOrigin, DateTimeOffset ExpiresAt);
 
 /// <summary>The secret launch tokens are signed with (<c>Launch:SigningKey</c>, at least 32 bytes).</summary>
 public sealed class LaunchSigningKey
@@ -48,7 +48,7 @@ public sealed class LaunchTokens(LaunchSigningKey key) : ILaunchTokens
     {
         ArgumentNullException.ThrowIfNull(grant);
         var payload = JsonSerializer.SerializeToUtf8Bytes(new Payload(
-            grant.Label.Value, grant.Mode, grant.SourceId, grant.Version, grant.LaunchHref, grant.ExpiresAt.ToUnixTimeSeconds()));
+            grant.Label.Value, grant.Mode, grant.SourceId, grant.Version, grant.LaunchHref, grant.AppOrigin, grant.ExpiresAt.ToUnixTimeSeconds()));
         return $"{Base64Url(payload)}.{Base64Url(HMACSHA256.HashData(key.Bytes, payload))}";
     }
 
@@ -81,7 +81,7 @@ public sealed class LaunchTokens(LaunchSigningKey key) : ILaunchTokens
         }
 
         var expires = DateTimeOffset.FromUnixTimeSeconds(p.Expires);
-        return expires <= now ? null : new LaunchGrant(tokenLabel, p.Mode, p.Source, p.Version, p.Href, expires);
+        return expires <= now ? null : new LaunchGrant(tokenLabel, p.Mode, p.Source, p.Version, p.Href, p.App, expires);
     }
 
     private static string Base64Url(byte[] bytes) =>
@@ -110,9 +110,10 @@ public sealed class LaunchTokens(LaunchSigningKey key) : ILaunchTokens
 
     private sealed record Payload(
         [property: JsonPropertyName("l")] string Label,
-        [property: JsonPropertyName("m")] LaunchMode Mode,
+        [property: JsonPropertyName("m"), JsonConverter(typeof(JsonStringEnumConverter<LaunchMode>))] LaunchMode Mode,
         [property: JsonPropertyName("s")] Guid Source,
-        [property: JsonPropertyName("v")] ScormVersion Version,
+        [property: JsonPropertyName("v"), JsonConverter(typeof(JsonStringEnumConverter<ScormVersion>))] ScormVersion Version,
         [property: JsonPropertyName("h")] string Href,
+        [property: JsonPropertyName("a")] string App,
         [property: JsonPropertyName("x")] long Expires);
 }

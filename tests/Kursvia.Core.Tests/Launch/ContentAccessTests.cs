@@ -34,7 +34,7 @@ public class ContentAccessTests
     private Task<ContentAccessDecision> Check(string host, string uri) => _access.CheckAsync(host, uri, TestContext.Current.CancellationToken);
 
     private string TokenFor(ContentLabel label) =>
-        _tokens.Issue(new LaunchGrant(label, LaunchMode.Embed, Guid.NewGuid(), ScormVersion.Scorm12, "index.html", Now.AddHours(1)));
+        _tokens.Issue(new LaunchGrant(label, LaunchMode.Embed, Guid.NewGuid(), ScormVersion.Scorm12, "index.html", "https://kursvia.test", Now.AddHours(1)));
 
     [Fact]
     public async Task A_live_labels_page_is_allowed_and_frameable_by_the_app()

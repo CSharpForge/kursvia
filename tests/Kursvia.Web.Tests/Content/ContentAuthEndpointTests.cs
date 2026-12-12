@@ -79,7 +79,7 @@ public sealed class ContentAuthEndpointTests(KursviaFactory app) : IClassFixture
         using (var scope = app.Services.CreateScope())
         {
             token = scope.ServiceProvider.GetRequiredService<ILaunchTokens>().Issue(
-                new LaunchGrant(label, LaunchMode.Embed, Guid.NewGuid(), ScormVersion.Scorm12, "index.html", DateTimeOffset.UtcNow.AddHours(1)));
+                new LaunchGrant(label, LaunchMode.Embed, Guid.NewGuid(), ScormVersion.Scorm12, "index.html", "https://app.kursvia.test", DateTimeOffset.UtcNow.AddHours(1)));
         }
 
         var without = await Send(Ask($"{label}.content.kursvia.test", "/_p/launch.html"));

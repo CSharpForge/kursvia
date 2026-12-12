@@ -13,7 +13,7 @@ public class LaunchTokenTests
     private readonly LaunchTokens _tokens = new(new LaunchSigningKey(Key));
 
     private static LaunchGrant Grant(DateTimeOffset? expires = null) =>
-        new(Label, LaunchMode.Embed, Guid.Parse("22222222-2222-2222-2222-222222222222"), ScormVersion.Scorm12, "index_lms.html?x=1", expires ?? Now.AddHours(2));
+        new(Label, LaunchMode.Embed, Guid.Parse("22222222-2222-2222-2222-222222222222"), ScormVersion.Scorm12, "index_lms.html?x=1", "https://kursvia.test", expires ?? Now.AddHours(2));
 
     [Fact]
     public void A_token_round_trips_for_its_label()
@@ -69,6 +69,18 @@ public class LaunchTokenTests
     public void Garbage_is_refused_without_throwing(string token)
     {
         Assert.Null(_tokens.Verify(token, Label, Now));
+    }
+
+    [Fact]
+    public void The_payload_is_readable_json_with_text_names_for_the_player()
+    {
+        var payload = _tokens.Issue(Grant()).Split('.')[0].Replace('-', '+').Replace('_', '/');
+        var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(payload + new string('=', (4 - (payload.Length % 4)) % 4)));
+
+        Assert.Contains("\"m\":\"Embed\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"v\":\"Scorm12\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"a\":\"https://kursvia.test\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"h\":\"index_lms.html?x=1\"", json, StringComparison.Ordinal);
     }
 
     [Fact]
