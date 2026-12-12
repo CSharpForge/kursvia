@@ -203,7 +203,7 @@ public static class DispatchPackage
             <head>
             <meta charset="utf-8">
             <title>{{e.Encode(title)}}</title>
-            <style>html, body { height: 100%; margin: 0; } #course { display: block; width: 100%; height: 100%; border: 0; } #status { margin: 2em; font: 16px/1.4 system-ui, sans-serif; }</style>
+            <style>html, body { height: 100%; margin: 0; } #course { display: block; width: 100%; height: 100%; border: 0; } #status { margin: 0; padding: 2em; font: 16px/1.4 system-ui, sans-serif; }</style>
             <script src="cross-frame-lms.min.js"></script>
             <script id="kursvia" src="stub.js" defer data-app="{{e.Encode(options.AppOrigin)}}" data-dispatch="{{dispatchId}}" data-content-domain="{{e.Encode(options.ContentDomain)}}" data-scheme="{{e.Encode(options.ContentScheme)}}" data-version="{{(scorm == ScormVersion.Scorm12 ? "1.2" : "2004")}}"></script>
             </head>

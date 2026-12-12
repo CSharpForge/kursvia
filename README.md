@@ -7,8 +7,8 @@ Every file is checked before it goes live, and every course runs in its own isol
 ![.NET 10](https://img.shields.io/badge/.NET-10-2742C4)
 ![SCORM 1.2 and 2004](https://img.shields.io/badge/SCORM-1.2%20%7C%202004-2742C4)
 
-> **Status: early development.** The upload pipeline, the isolated content server, the course player and iframe
-> embeds are built and tested; the dispatch zip and the web interface are next. Nothing is deployed publicly yet. See
+> **Status: early development.** The upload pipeline, the isolated content server, the course player, iframe embeds
+> and dispatch zips are built and tested; accounts and the web interface are next. Nothing is deployed publicly yet. See
 > [what works today](#what-works-today).
 
 ---
@@ -89,7 +89,7 @@ contains them in the browser:
 | Content server (nginx) with per-version origins and content checks | Built and tested against the real container |
 | Player with scorm-again 3.7.0 | Built; checked in Chrome with a SCORM 1.2 course, including resume |
 | Iframe embeds with learner tracking, resume and results (JSON and CSV) | Built and tested; checked end to end in Chrome |
-| Dispatch zip for LMSs | Planned |
+| Dispatch zip for LMSs (on/off, expiry, launch limit, allowed LMS sites) | Built and tested; checked in Chrome with a pretend LMS; a real-LMS check (Moodle) is next |
 | Accounts, dashboard and the public website | Planned (design chosen) |
 | cmi5, xAPI, AICC, LTI, full SCORM 2004 sequencing | Not planned for the first version |
 
