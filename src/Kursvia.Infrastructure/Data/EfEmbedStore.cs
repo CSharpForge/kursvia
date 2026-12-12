@@ -1,12 +1,11 @@
 using Kursvia.Core.Abstractions;
 using Kursvia.Core.Embeds;
-using Kursvia.Core.Packages;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kursvia.Infrastructure.Data;
 
-/// <summary>Embeds and attempts in SQL Server; also says which sites may frame a label (CNT-006).</summary>
-public sealed class EfEmbedStore(KursviaDbContext db) : IEmbedRepository, IAttemptRepository, IEmbeddersReader
+/// <summary>Embeds and attempts in SQL Server.</summary>
+public sealed class EfEmbedStore(KursviaDbContext db) : IEmbedRepository, IAttemptRepository
 {
     public Task<Embed?> FindAsync(Guid embedId, CancellationToken cancellationToken) =>
         db.Embeds.SingleOrDefaultAsync(e => e.Id == embedId, cancellationToken);
@@ -37,14 +36,5 @@ public sealed class EfEmbedStore(KursviaDbContext db) : IEmbedRepository, IAttem
         }
 
         return await query.ToListAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    public async Task<IReadOnlyList<string>> AllowedOriginsAsync(ContentLabel label, CancellationToken cancellationToken)
-    {
-        var sites = await db.Embeds
-            .Where(e => db.PackageVersions.Any(v => v.Label == label && v.PackageId == e.PackageId))
-            .Select(e => e.AllowedSites)
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
-        return sites.SelectMany(s => s.Origins).Distinct(StringComparer.Ordinal).ToList();
     }
 }

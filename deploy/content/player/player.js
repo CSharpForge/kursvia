@@ -85,7 +85,8 @@
 
   if (grant.m === 'Dispatch') {
     // The real SCORM API lives in the learner's LMS; relay every call to the dispatch stub that framed us (DSP-003).
-    var relay = new window.CrossFrameAPI('*', window.parent);
+    // Only to the LMS origin that launched us when Kursvia saw one (DSP-004).
+    var relay = new window.CrossFrameAPI(grant.p || '*', window.parent);
     window.API = relay;
     window.API_1484_11 = relay;
     start();

@@ -1,3 +1,4 @@
+using Kursvia.Core.Dispatches;
 using Kursvia.Core.Embeds;
 using Kursvia.Core.Packages;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,8 @@ public sealed class KursviaDbContext(DbContextOptions<KursviaDbContext> options)
     public DbSet<Embed> Embeds => Set<Embed>();
 
     public DbSet<Attempt> Attempts => Set<Attempt>();
+
+    public DbSet<Dispatch> Dispatches => Set<Dispatch>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -84,6 +87,19 @@ public sealed class KursviaDbContext(DbContextOptions<KursviaDbContext> options)
             a.Property(x => x.Score).HasPrecision(12, 4);
             a.HasIndex(x => new { x.EmbedId, x.VersionId, x.LearnerKey }).IsUnique();
             a.HasIndex(x => new { x.EmbedId, x.UpdatedAt });
+        });
+
+        modelBuilder.Entity<Dispatch>(d =>
+        {
+            d.HasKey(x => x.Id);
+            d.Property(x => x.Id).ValueGeneratedNever();
+            d.HasOne<Package>().WithMany().HasForeignKey(x => x.PackageId).OnDelete(DeleteBehavior.Cascade);
+            d.Property(x => x.Name).HasMaxLength(Dispatch.MaxNameLength);
+            d.Property(x => x.AllowedOrigins)
+                .HasConversion(s => s!.ToString(), text => AllowedSites.Parse(text.Split(' ', StringSplitOptions.RemoveEmptyEntries)))
+                .HasMaxLength(6000)
+                .IsUnicode(false);
+            d.HasIndex(x => x.PackageId);
         });
     }
 }

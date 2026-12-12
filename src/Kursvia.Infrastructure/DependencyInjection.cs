@@ -8,6 +8,7 @@ using Kursvia.Core.Processing;
 using Kursvia.Core.Quotas;
 using Kursvia.Core.Uploads;
 using Kursvia.Infrastructure.Data;
+using Kursvia.Infrastructure.Dispatches;
 using Kursvia.Infrastructure.Packages;
 using Kursvia.Infrastructure.Scanning;
 using Kursvia.Infrastructure.Scorm;
@@ -56,7 +57,9 @@ public static class DependencyInjection
         services.AddScoped<EfEmbedStore>();
         services.AddScoped<IEmbedRepository>(sp => sp.GetRequiredService<EfEmbedStore>());
         services.AddScoped<IAttemptRepository>(sp => sp.GetRequiredService<EfEmbedStore>());
-        services.AddScoped<IEmbeddersReader>(sp => sp.GetRequiredService<EfEmbedStore>());
+        services.AddScoped<IDispatchRepository, EfDispatchStore>();
+        services.AddScoped<IEmbeddersReader, EfFramingReader>();
+        services.AddSingleton<IDispatchAssets, EmbeddedDispatchAssets>();
 
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.Section));
         services.Configure<ContentStoreOptions>(configuration.GetSection(ContentStoreOptions.Section));

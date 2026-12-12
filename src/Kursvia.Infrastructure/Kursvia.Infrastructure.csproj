@@ -12,6 +12,12 @@
     <InternalsVisibleTo Include="Kursvia.Infrastructure.Tests" />
   </ItemGroup>
 
+  <!-- The dispatch zip's script files, kept in deploy/ and built into the app so every zip carries the same bytes (DSP-002). -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\deploy\dispatch\stub.js" LogicalName="Kursvia.Dispatch.stub.js" />
+    <EmbeddedResource Include="..\..\deploy\content\player\vendor\scorm-again\cross-frame-lms.min.js" LogicalName="Kursvia.Dispatch.cross-frame-lms.min.js" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

@@ -110,8 +110,8 @@ public sealed class EfEmbedStoreTests(SqlServerFixture sql) : IClassFixture<SqlS
         await SavedEmbedAsync(connection, otherPackage.Id, "https://other.example");
 
         await using var db = Db(connection);
-        var origins = await new EfEmbedStore(db).AllowedOriginsAsync(version.Label!.Value, Ct);
-        var none = await new EfEmbedStore(db).AllowedOriginsAsync(ContentLabel.Parse("eeeeeeeeeeeeeeeeeeeeeeeeee"), Ct);
+        var origins = await new EfFramingReader(db).AllowedOriginsAsync(version.Label!.Value, Ct);
+        var none = await new EfFramingReader(db).AllowedOriginsAsync(ContentLabel.Parse("eeeeeeeeeeeeeeeeeeeeeeeeee"), Ct);
 
         Assert.Equal(["https://a.example", "https://b.example", "https://c.example"], origins.Order(StringComparer.Ordinal));
         Assert.Empty(none);

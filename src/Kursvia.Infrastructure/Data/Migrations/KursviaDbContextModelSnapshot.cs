@@ -22,6 +22,45 @@ namespace Kursvia.Infrastructure.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Kursvia.Core.Dispatches.Dispatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AllowedOrigins")
+                        .HasMaxLength(6000)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(6000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("LaunchCap")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LaunchCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<Guid>("PackageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PackageId");
+
+                    b.ToTable("Dispatches");
+                });
+
             modelBuilder.Entity("Kursvia.Core.Embeds.Attempt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -220,6 +259,15 @@ namespace Kursvia.Infrastructure.Data.Migrations
                     b.HasIndex("State", "NextAttemptAt");
 
                     b.ToTable("PackageVersions");
+                });
+
+            modelBuilder.Entity("Kursvia.Core.Dispatches.Dispatch", b =>
+                {
+                    b.HasOne("Kursvia.Core.Packages.Package", null)
+                        .WithMany()
+                        .HasForeignKey("PackageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Kursvia.Core.Embeds.Attempt", b =>
