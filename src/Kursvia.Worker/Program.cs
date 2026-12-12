@@ -1,4 +1,13 @@
-var builder = Host.CreateApplicationBuilder(args);
+using Microsoft.Extensions.Hosting;
 
-var host = builder.Build();
-host.Run();
+namespace Kursvia.Worker;
+
+internal static class Program
+{
+    private static async Task Main(string[] args)
+    {
+        var builder = Host.CreateApplicationBuilder(args);
+        WorkerSetup.Configure(builder);
+        await builder.Build().RunAsync().ConfigureAwait(false);
+    }
+}

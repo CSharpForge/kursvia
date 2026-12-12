@@ -22,6 +22,9 @@ public sealed class DiskContentStore(IOptions<ContentStoreOptions> options) : IC
         UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
         UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute;
 
+    /// <summary>Where suspended labels are kept; its name can never be a label, so it is never served.</summary>
+    public const string SuspendedFolder = ".suspended";
+
     public const UnixFileMode FileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
 
     private readonly string _root = Path.GetFullPath(options.Value.Root);
@@ -38,11 +41,47 @@ public sealed class DiskContentStore(IOptions<ContentStoreOptions> options) : IC
         }
 
         SetModes(checkedDirectory);
+        Directory.CreateDirectory(_root);
         Directory.Move(checkedDirectory, target);
         return Task.CompletedTask;
     }
 
     public bool Exists(ContentLabel label) => Directory.Exists(PathOf(label));
+
+    public IReadOnlyList<(string RelativePath, string FullPath)> ListFiles(ContentLabel label)
+    {
+        var root = PathOf(label);
+        if (!Directory.Exists(root))
+        {
+            return [];
+        }
+
+        return Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+            .Select(f => (Path.GetRelativePath(root, f).Replace(Path.DirectorySeparatorChar, '/'), f))
+            .ToList();
+    }
+
+    public Task SuspendAsync(ContentLabel label, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var target = PathOf(label);
+        if (!Directory.Exists(target))
+        {
+            return Task.CompletedTask;
+        }
+
+        var suspended = Path.Combine(_root, SuspendedFolder);
+        Directory.CreateDirectory(suspended);
+        var destination = Path.Combine(suspended, label.Value);
+        if (Directory.Exists(destination))
+        {
+            Directory.Delete(destination, recursive: true);
+        }
+
+        Directory.Move(target, destination);
+        return Task.CompletedTask;
+    }
 
     public Task RemoveAsync(ContentLabel label, CancellationToken cancellationToken)
     {

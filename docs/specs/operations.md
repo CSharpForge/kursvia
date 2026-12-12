@@ -17,7 +17,7 @@ app cannot reach the rest of the LAN.
 - **OPS-004** Packages, quarantine and extraction MUST live on the VM's separate data disk, mounted at `/srv`. — tests: manual
 - **OPS-005** The app MUST use its own SQL Server database and a dedicated SQL login with rights on that database only. — tests: manual
 - **OPS-006** Secrets MUST come from a `.env` file kept outside the repository (`~/.config/kursvia/.env` on the work machine, pushed by a script that backs up the previous file); none MUST be committed. — tests: manual
-- **OPS-007** The web app MUST refuse to start when a required setting is missing, naming the setting. — tests: pending
+- **OPS-007** The web app MUST refuse to start when a required setting is missing, naming the setting. — tests: StartupSettingsTests
 - **OPS-008** The VM MUST be in the nightly Proxmox backup; the Data Protection key volume MUST be backed up with it. — tests: manual
 
 ## Behaviour and edge cases
@@ -46,3 +46,4 @@ Single VM, no high availability; the database is on VM 101 (Windows Server Evalu
 
 - 2026-12-12: First draft (OPS-001..008).
 - 2026-12-12: VM address changed to 192.168.0.220 at the owner's request (OPS-001); firewall script, unit and Docker address pool written and tested (OPS-003).
+- 2026-12-12: Startup refuses to run without its required settings, naming the missing one (OPS-007).

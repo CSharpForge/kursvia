@@ -73,6 +73,39 @@ public sealed class DiskContentStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task A_labels_files_are_listed_with_package_paths()
+    {
+        await _store.PublishAsync(CheckedDirectory(), Label, TestContext.Current.CancellationToken);
+
+        var files = _store.ListFiles(Label);
+
+        Assert.Equal(["index.html", "story_content/user.js"], files.Select(f => f.RelativePath).Order(StringComparer.Ordinal));
+        Assert.All(files, f => Assert.True(File.Exists(f.FullPath)));
+    }
+
+    [Fact]
+    public async Task Suspending_takes_the_label_out_of_service_but_keeps_the_files()
+    {
+        await _store.PublishAsync(CheckedDirectory(), Label, TestContext.Current.CancellationToken);
+
+        await _store.SuspendAsync(Label, TestContext.Current.CancellationToken);
+
+        Assert.False(_store.Exists(Label));
+        Assert.False(Directory.Exists(Path.Combine(_root, "content", Label.Value)));
+        Assert.True(File.Exists(Path.Combine(_root, "content", DiskContentStore.SuspendedFolder, Label.Value, "index.html")));
+    }
+
+    [Fact]
+    public async Task Publishing_creates_the_content_root_when_it_is_missing()
+    {
+        var store = new DiskContentStore(Options.Create(new ContentStoreOptions { Root = Path.Combine(_root, "not-yet", "content") }));
+
+        await store.PublishAsync(CheckedDirectory(), Label, TestContext.Current.CancellationToken);
+
+        Assert.True(store.Exists(Label));
+    }
+
+    [Fact]
     public void An_unknown_label_does_not_exist()
     {
         Assert.False(_store.Exists(ContentLabel.Parse("zzzzzzzzzzzzzzzzzzzzzzzzzz")));

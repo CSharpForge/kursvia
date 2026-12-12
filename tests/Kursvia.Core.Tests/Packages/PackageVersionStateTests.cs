@@ -6,6 +6,14 @@ namespace Kursvia.Core.Tests.Packages;
 public class PackageVersionStateTests
 {
     private static readonly Guid PackageId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly DateTimeOffset Now = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
+
+    private static PackageVersion NewUpload()
+    {
+        var v = PackageVersion.StartUpload(Guid.NewGuid(), PackageId, "course.zip", 10, 8 * 1024 * 1024, Now);
+        v.RecordChunk(0, 10);
+        return v;
+    }
 
     public enum Move { Queue, StartProcessing, ReturnToQueue, Publish, Reject, Disable, Reenable }
 
@@ -32,7 +40,7 @@ public class PackageVersionStateTests
 
     private static PackageVersion In(PackageState state)
     {
-        var v = PackageVersion.StartUpload(Guid.NewGuid(), PackageId);
+        var v = NewUpload();
         var path = state switch
         {
             PackageState.Uploading => [],
@@ -55,10 +63,10 @@ public class PackageVersionStateTests
     {
         switch (move)
         {
-            case Move.Queue: v.MarkQueued(); break;
+            case Move.Queue: v.MarkQueued(Now); break;
             case Move.StartProcessing: v.StartProcessing(); break;
-            case Move.ReturnToQueue: v.ReturnToQueue("ClamAV did not answer"); break;
-            case Move.Publish: v.Publish(ContentLabel.Parse("abcdefghijklmnopqrstuvwxyz"), ScormVersion.Scorm12); break;
+            case Move.ReturnToQueue: v.ReturnToQueue("ClamAV did not answer", Now.AddMinutes(1)); break;
+            case Move.Publish: v.Publish(ContentLabel.Parse("abcdefghijklmnopqrstuvwxyz"), ScormVersion.Scorm12, 10, Now); break;
             case Move.Reject: v.Reject("media/intro.exe is a program file."); break;
             case Move.Disable: v.Disable("Abuse report"); break;
             case Move.Reenable: v.Reenable(); break;
@@ -82,7 +90,7 @@ public class PackageVersionStateTests
     [Fact]
     public void A_new_upload_starts_in_uploading()
     {
-        var v = PackageVersion.StartUpload(Guid.NewGuid(), PackageId);
+        var v = PackageVersion.StartUpload(Guid.NewGuid(), PackageId, "course.zip", 10, 8 * 1024 * 1024, Now);
 
         Assert.Equal(PackageState.Uploading, v.State);
         Assert.Equal(PackageId, v.PackageId);
@@ -113,9 +121,10 @@ public class PackageVersionStateTests
         var v = In(PackageState.Processing);
         var label = ContentLabel.Parse("abcdefghijklmnopqrstuvwxyz");
 
-        v.Publish(label, ScormVersion.Scorm2004Edition4);
+        v.Publish(label, ScormVersion.Scorm2004Edition4, 1234, Now);
 
         Assert.Equal(label, v.Label);
+        Assert.Equal(1234, v.ExtractedBytes);
         Assert.Equal(ScormVersion.Scorm2004Edition4, v.ScormVersion);
     }
 
@@ -134,12 +143,13 @@ public class PackageVersionStateTests
     {
         var v = In(PackageState.Processing);
 
-        v.ReturnToQueue("ClamAV did not answer");
+        v.ReturnToQueue("ClamAV did not answer", Now.AddMinutes(1));
         v.StartProcessing();
-        v.ReturnToQueue("ClamAV did not answer");
+        v.ReturnToQueue("ClamAV did not answer", Now.AddMinutes(5));
 
         Assert.Equal(2, v.ScanAttempts);
         Assert.Equal(PackageState.Queued, v.State);
+        Assert.Equal(Now.AddMinutes(5), v.NextAttemptAt);
     }
 
     [Theory]

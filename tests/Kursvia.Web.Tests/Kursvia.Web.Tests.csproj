@@ -16,11 +16,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+    <PackageReference Include="Testcontainers.MsSql" Version="4.17.0" />
     <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Kursvia.Web\Kursvia.Web.csproj" />
+    <ProjectReference Include="..\..\src\Kursvia.Infrastructure\Kursvia.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Kursvia.Core\Kursvia.Core.csproj" />
+    <ProjectReference Include="..\..\src\Kursvia.Worker\Kursvia.Worker.csproj" />
   </ItemGroup>
 
 </Project>
