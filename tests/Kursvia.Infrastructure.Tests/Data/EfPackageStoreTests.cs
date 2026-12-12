@@ -83,7 +83,7 @@ public sealed class EfPackageStoreTests(SqlServerFixture sql) : IClassFixture<Sq
         Queue(version, Now);
         version.StartProcessing();
         var label = ContentLabel.Parse("abcdefghijklmnopqrstuvwxyz");
-        version.Publish(label, ScormVersion.Scorm2004Edition4, 12_345, Now);
+        version.Publish(label, ScormVersion.Scorm2004Edition4, "index.html", 12_345, Now);
         package.MakeLive(version.Id);
         await Save(connection, package, version);
 
@@ -96,6 +96,7 @@ public sealed class EfPackageStoreTests(SqlServerFixture sql) : IClassFixture<Sq
         Assert.Equal(label, read.Label);
         Assert.Equal(ScormVersion.Scorm2004Edition4, read.ScormVersion);
         Assert.Equal(12_345, read.ExtractedBytes);
+        Assert.Equal("index.html", read.LaunchHref);
         Assert.Equal("forklift.zip", read.OriginalFileName);
         Assert.Equal(2, read.ChunksReceived);
         Assert.Equal(version.Id, (await store.FindPackageAsync(Owner, package.Id, Ct))!.LiveVersionId);
@@ -121,7 +122,7 @@ public sealed class EfPackageStoreTests(SqlServerFixture sql) : IClassFixture<Sq
         var connection = await sql.NewDatabaseAsync();
         var (p1, ready) = NewUpload(Owner);
         Queue(ready, Now).StartProcessing();
-        ready.Publish(ContentLabel.Parse("aaaaaaaaaaaaaaaaaaaaaaaaaa"), ScormVersion.Scorm12, 1_000, Now);
+        ready.Publish(ContentLabel.Parse("aaaaaaaaaaaaaaaaaaaaaaaaaa"), ScormVersion.Scorm12, "index.html", 1_000, Now);
         var (p2, uploading) = NewUpload(Owner, size: 500);
         var (p3, rejected) = NewUpload(Owner, size: 300, at: Now.AddDays(-1));
         Queue(rejected, Now.AddDays(-1)).StartProcessing();
@@ -198,7 +199,7 @@ public sealed class EfPackageStoreTests(SqlServerFixture sql) : IClassFixture<Sq
         var (p3, fresh) = NewUpload(Owner, at: Now.AddHours(-1));
         var (p4, stale) = NewUpload(Owner, at: Now.AddDays(-10));
         Queue(stale, Now.AddDays(-10)).StartProcessing();
-        stale.Publish(ContentLabel.Parse("bbbbbbbbbbbbbbbbbbbbbbbbbb"), ScormVersion.Scorm12, 1, Now.AddDays(-10));
+        stale.Publish(ContentLabel.Parse("bbbbbbbbbbbbbbbbbbbbbbbbbb"), ScormVersion.Scorm12, "index.html", 1, Now.AddDays(-10));
         await Save(connection, p1, interrupted, p2, abandoned, p3, fresh, p4, stale);
 
         await using var db = Db(connection);

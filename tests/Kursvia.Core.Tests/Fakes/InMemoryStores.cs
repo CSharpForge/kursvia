@@ -27,6 +27,9 @@ public sealed class InMemoryPackageStore : IPackageRepository, IUsageReader, IVe
     public Task<Package> GetPackageAsync(Guid packageId, CancellationToken cancellationToken) =>
         Task.FromResult(Packages.Single(p => p.Id == packageId));
 
+    public Task<PackageVersion?> GetVersionAsync(Guid versionId, CancellationToken cancellationToken) =>
+        Task.FromResult(Versions.FirstOrDefault(v => v.Id == versionId));
+
     public Task<int> CountVersionsAsync(Guid packageId, CancellationToken cancellationToken) =>
         Task.FromResult(Versions.Count(v => v.PackageId == packageId));
 
@@ -181,4 +184,43 @@ public sealed class MemoryContentStore : IContentStore
         Live.Remove(label.Value);
         return Task.CompletedTask;
     }
+}
+
+/// <summary>Embeds and attempts in memory, owner-scoped through the package store; removing an embed drops its attempts.</summary>
+public sealed class InMemoryEmbedStore(InMemoryPackageStore packages) : IEmbedRepository, IAttemptRepository, ILabelDirectory
+{
+    public List<Kursvia.Core.Embeds.Embed> Embeds { get; } = [];
+
+    public List<Kursvia.Core.Embeds.Attempt> Attempts { get; } = [];
+
+    public Task<Kursvia.Core.Embeds.Embed?> FindAsync(Guid embedId, CancellationToken cancellationToken) =>
+        Task.FromResult(Embeds.FirstOrDefault(e => e.Id == embedId));
+
+    public Task<Kursvia.Core.Embeds.Embed?> FindOwnedAsync(Guid ownerId, Guid embedId, CancellationToken cancellationToken) =>
+        Task.FromResult(Embeds.FirstOrDefault(e => e.Id == embedId && packages.Packages.Any(p => p.Id == e.PackageId && p.OwnerId == ownerId)));
+
+    public Task<IReadOnlyList<Kursvia.Core.Embeds.Embed>> ListForPackageAsync(Guid packageId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Kursvia.Core.Embeds.Embed>>(Embeds.Where(e => e.PackageId == packageId).ToList());
+
+    public void Add(Kursvia.Core.Embeds.Embed embed) => Embeds.Add(embed);
+
+    public void Remove(Kursvia.Core.Embeds.Embed embed)
+    {
+        Embeds.Remove(embed);
+        Attempts.RemoveAll(a => a.EmbedId == embed.Id);
+    }
+
+    public Task<Kursvia.Core.Embeds.Attempt?> FindAsync(Guid embedId, Guid versionId, string learnerKey, CancellationToken cancellationToken) =>
+        Task.FromResult(Attempts.FirstOrDefault(a => a.EmbedId == embedId && a.VersionId == versionId && a.LearnerKey == learnerKey));
+
+    public void Add(Kursvia.Core.Embeds.Attempt attempt) => Attempts.Add(attempt);
+
+    public Task<IReadOnlyList<Kursvia.Core.Embeds.Attempt>> ListForEmbedAsync(Guid embedId, int? max, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Kursvia.Core.Embeds.Attempt>>(Attempts.Where(a => a.EmbedId == embedId).OrderByDescending(a => a.UpdatedAt).Take(max ?? int.MaxValue).ToList());
+
+    public Task<PackageState?> FindStateAsync(ContentLabel label, CancellationToken cancellationToken) =>
+        Task.FromResult(packages.Versions.FirstOrDefault(v => v.Label == label)?.State);
+
+    public Task<PackageVersion?> FindVersionAsync(ContentLabel label, CancellationToken cancellationToken) =>
+        Task.FromResult(packages.Versions.FirstOrDefault(v => v.Label == label));
 }

@@ -22,7 +22,7 @@ public sealed class ContentAuthEndpointTests(KursviaFactory app) : IClassFixture
         version.MarkQueued(DateTimeOffset.UtcNow);
         version.StartProcessing();
         var label = ContentLabel.New(new Infrastructure.SystemSecureRandom());
-        version.Publish(label, ScormVersion.Scorm12, 10, DateTimeOffset.UtcNow);
+        version.Publish(label, ScormVersion.Scorm12, "index.html", 10, DateTimeOffset.UtcNow);
         if (disabled)
         {
             version.Disable("Abuse report");
@@ -79,7 +79,7 @@ public sealed class ContentAuthEndpointTests(KursviaFactory app) : IClassFixture
         using (var scope = app.Services.CreateScope())
         {
             token = scope.ServiceProvider.GetRequiredService<ILaunchTokens>().Issue(
-                new LaunchGrant(label, LaunchMode.Embed, Guid.NewGuid(), ScormVersion.Scorm12, "index.html", "https://app.kursvia.test", DateTimeOffset.UtcNow.AddHours(1)));
+                new LaunchGrant(label, LaunchMode.Embed, Guid.NewGuid(), ScormVersion.Scorm12, "index.html", "https://app.kursvia.test", null, DateTimeOffset.UtcNow.AddHours(1)));
         }
 
         var without = await Send(Ask($"{label}.content.kursvia.test", "/_p/launch.html"));

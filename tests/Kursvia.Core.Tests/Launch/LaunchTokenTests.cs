@@ -13,7 +13,7 @@ public class LaunchTokenTests
     private readonly LaunchTokens _tokens = new(new LaunchSigningKey(Key));
 
     private static LaunchGrant Grant(DateTimeOffset? expires = null) =>
-        new(Label, LaunchMode.Embed, Guid.Parse("22222222-2222-2222-2222-222222222222"), ScormVersion.Scorm12, "index_lms.html?x=1", "https://kursvia.test", expires ?? Now.AddHours(2));
+        new(Label, LaunchMode.Embed, Guid.Parse("22222222-2222-2222-2222-222222222222"), ScormVersion.Scorm12, "index_lms.html?x=1", "https://kursvia.test", null, expires ?? Now.AddHours(2));
 
     [Fact]
     public void A_token_round_trips_for_its_label()

@@ -66,7 +66,7 @@ public class PackageVersionStateTests
             case Move.Queue: v.MarkQueued(Now); break;
             case Move.StartProcessing: v.StartProcessing(); break;
             case Move.ReturnToQueue: v.ReturnToQueue("ClamAV did not answer", Now.AddMinutes(1)); break;
-            case Move.Publish: v.Publish(ContentLabel.Parse("abcdefghijklmnopqrstuvwxyz"), ScormVersion.Scorm12, 10, Now); break;
+            case Move.Publish: v.Publish(ContentLabel.Parse("abcdefghijklmnopqrstuvwxyz"), ScormVersion.Scorm12, "index.html", 10, Now); break;
             case Move.Reject: v.Reject("media/intro.exe is a program file."); break;
             case Move.Disable: v.Disable("Abuse report"); break;
             case Move.Reenable: v.Reenable(); break;
@@ -121,10 +121,11 @@ public class PackageVersionStateTests
         var v = In(PackageState.Processing);
         var label = ContentLabel.Parse("abcdefghijklmnopqrstuvwxyz");
 
-        v.Publish(label, ScormVersion.Scorm2004Edition4, 1234, Now);
+        v.Publish(label, ScormVersion.Scorm2004Edition4, "index.html", 1234, Now);
 
         Assert.Equal(label, v.Label);
         Assert.Equal(1234, v.ExtractedBytes);
+        Assert.Equal("index.html", v.LaunchHref);
         Assert.Equal(ScormVersion.Scorm2004Edition4, v.ScormVersion);
     }
 

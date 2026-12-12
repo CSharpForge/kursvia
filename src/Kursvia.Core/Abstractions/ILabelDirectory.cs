@@ -6,6 +6,8 @@ namespace Kursvia.Core.Abstractions;
 public interface ILabelDirectory
 {
     Task<PackageState?> FindStateAsync(ContentLabel label, CancellationToken cancellationToken);
+
+    Task<PackageVersion?> FindVersionAsync(ContentLabel label, CancellationToken cancellationToken);
 }
 
 /// <summary>Which sites may frame a label besides the app itself: embed allowed sites, or "*" for open dispatches (CNT-006).</summary>

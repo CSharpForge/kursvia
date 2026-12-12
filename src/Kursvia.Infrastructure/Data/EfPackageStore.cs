@@ -24,6 +24,9 @@ public sealed class EfPackageStore(KursviaDbContext db) : IPackageRepository, IU
     public Task<Package> GetPackageAsync(Guid packageId, CancellationToken cancellationToken) =>
         db.Packages.SingleAsync(p => p.Id == packageId, cancellationToken);
 
+    public Task<PackageVersion?> GetVersionAsync(Guid versionId, CancellationToken cancellationToken) =>
+        db.PackageVersions.SingleOrDefaultAsync(v => v.Id == versionId, cancellationToken);
+
     public Task<int> CountVersionsAsync(Guid packageId, CancellationToken cancellationToken) =>
         db.PackageVersions.CountAsync(v => v.PackageId == packageId, cancellationToken);
 
@@ -98,6 +101,9 @@ public sealed class EfPackageStore(KursviaDbContext db) : IPackageRepository, IU
     public async Task<PackageState?> FindStateAsync(ContentLabel label, CancellationToken cancellationToken) =>
         await db.PackageVersions.Where(v => v.Label == label).Select(v => (PackageState?)v.State)
             .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<PackageVersion?> FindVersionAsync(ContentLabel label, CancellationToken cancellationToken) =>
+        db.PackageVersions.SingleOrDefaultAsync(v => v.Label == label, cancellationToken);
 
     /// <summary>Embeds and dispatches are not built yet (iframe-embed.md, dispatch.md): only the app may frame content.</summary>
     public Task<IReadOnlyList<string>> AllowedOriginsAsync(ContentLabel label, CancellationToken cancellationToken) =>

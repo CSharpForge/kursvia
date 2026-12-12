@@ -87,7 +87,7 @@ public sealed class PackageProcessor(
         // Files first: if saving fails afterwards, an unreferenced label directory is left, never a record without files.
         await content.PublishAsync(ExtractionStep.ContentDirectory(context), label, cancellationToken).ConfigureAwait(false);
 
-        version.Publish(label, manifest.Version, context.Files.Sum(f => f.Length), clock.UtcNow);
+        version.Publish(label, manifest.Version, manifest.Scos[0].LaunchHref, context.Files.Sum(f => f.Length), clock.UtcNow);
         var package = await repository.GetPackageAsync(version.PackageId, cancellationToken).ConfigureAwait(false);
         if (package.LiveVersionId is null)
         {

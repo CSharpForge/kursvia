@@ -36,6 +36,7 @@ public sealed class KursviaDbContext(DbContextOptions<KursviaDbContext> options)
             v.Property(x => x.OriginalFileName).HasMaxLength(255).IsRequired();
             v.Property(x => x.StatusReason).HasMaxLength(1000);
             v.Property(x => x.FailedStep).HasMaxLength(64);
+            v.Property(x => x.LaunchHref).HasMaxLength(2000);
             v.Ignore(x => x.ChunkCount);
             v.Ignore(x => x.IsUploadComplete);
 

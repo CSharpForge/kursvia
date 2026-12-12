@@ -51,7 +51,7 @@ public sealed class MaintenanceTests : IDisposable
         v.MarkQueued(scannedAt);
         v.StartProcessing();
         var label = ContentLabel.New(new FixedRandom(labelByte));
-        v.Publish(label, ScormVersion.Scorm12, 10, scannedAt);
+        v.Publish(label, ScormVersion.Scorm12, "index.html", 10, scannedAt);
         _store.Add(v);
         var dir = Path.Combine(_files, label.Value);
         Directory.CreateDirectory(dir);

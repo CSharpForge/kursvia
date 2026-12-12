@@ -64,6 +64,9 @@ public sealed class PackageVersion
 
     public ScormVersion? ScormVersion { get; private set; }
 
+    /// <summary>Where the first SCO starts, inside the package (PIP-019); what launches open (EMB-002).</summary>
+    public string? LaunchHref { get; private set; }
+
     /// <summary>Size of the published files, counted against storage (QTA-002, PIP-019).</summary>
     public long ExtractedBytes { get; private set; }
 
@@ -149,12 +152,14 @@ public sealed class PackageVersion
         NextAttemptAt = nextAttemptAt;
     }
 
-    public void Publish(ContentLabel label, ScormVersion version, long extractedBytes, DateTimeOffset now)
+    public void Publish(ContentLabel label, ScormVersion version, string launchHref, long extractedBytes, DateTimeOffset now)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(launchHref);
         ArgumentOutOfRangeException.ThrowIfNegative(extractedBytes);
         Move(PackageState.Processing, PackageState.Ready, "published");
         Label = label;
         ScormVersion = version;
+        LaunchHref = launchHref;
         ExtractedBytes = extractedBytes;
         PublishedAt = now;
         LastScannedAt = now;

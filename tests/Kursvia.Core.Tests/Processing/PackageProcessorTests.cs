@@ -72,6 +72,7 @@ public class PackageProcessorTests
         Assert.Equal(PackageState.Ready, v.State);
         Assert.Equal(ScormVersion.Scorm2004Edition4, v.ScormVersion);
         Assert.Equal(1_000, v.ExtractedBytes);
+        Assert.Equal("index.html", v.LaunchHref);
         var (source, label) = Assert.Single(_content.Published);
         Assert.Equal(v.Label, label);
         Assert.Equal(ExtractionStep.ContentDirectory(new PipelineContext(v.Id, "", $"/work/{v.Id:N}", PipelineLimits.Default)), source);

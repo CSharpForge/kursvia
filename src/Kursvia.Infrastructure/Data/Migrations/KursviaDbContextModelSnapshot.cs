@@ -83,6 +83,10 @@ namespace Kursvia.Infrastructure.Data.Migrations
                     b.Property<DateTimeOffset?>("LastScannedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("LaunchHref")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<DateTimeOffset?>("NextAttemptAt")
                         .HasColumnType("datetimeoffset");
 

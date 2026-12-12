@@ -13,6 +13,9 @@ public interface IPackageRepository
 
     Task<Package> GetPackageAsync(Guid packageId, CancellationToken cancellationToken);
 
+    /// <summary>Any version by id; for launches, never for the customer's API (which uses <see cref="FindVersionAsync"/>).</summary>
+    Task<PackageVersion?> GetVersionAsync(Guid versionId, CancellationToken cancellationToken);
+
     Task<int> CountVersionsAsync(Guid packageId, CancellationToken cancellationToken);
 
     void Add(Package package);

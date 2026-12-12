@@ -18,6 +18,8 @@ public class ContentAccessTests
         public Task<PackageState?> FindStateAsync(ContentLabel label, CancellationToken cancellationToken) =>
             Task.FromResult<PackageState?>(label == Live ? PackageState.Ready : label == Off ? PackageState.Disabled : label == Processing ? PackageState.Processing : null);
 
+        public Task<PackageVersion?> FindVersionAsync(ContentLabel label, CancellationToken cancellationToken) => Task.FromResult<PackageVersion?>(null);
+
         public List<string> Origins { get; } = [];
 
         public Task<IReadOnlyList<string>> AllowedOriginsAsync(ContentLabel label, CancellationToken cancellationToken) =>
@@ -34,7 +36,7 @@ public class ContentAccessTests
     private Task<ContentAccessDecision> Check(string host, string uri) => _access.CheckAsync(host, uri, TestContext.Current.CancellationToken);
 
     private string TokenFor(ContentLabel label) =>
-        _tokens.Issue(new LaunchGrant(label, LaunchMode.Embed, Guid.NewGuid(), ScormVersion.Scorm12, "index.html", "https://kursvia.test", Now.AddHours(1)));
+        _tokens.Issue(new LaunchGrant(label, LaunchMode.Embed, Guid.NewGuid(), ScormVersion.Scorm12, "index.html", "https://kursvia.test", null, Now.AddHours(1)));
 
     [Fact]
     public async Task A_live_labels_page_is_allowed_and_frameable_by_the_app()

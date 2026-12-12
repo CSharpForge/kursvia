@@ -30,7 +30,7 @@ published.
 - **PIP-016** Steps for a given SCORM version MUST be supplied by an `IScormVersionHandler`, so adding a version is a new class, not an edit to the pipeline. — tests: ManifestReaderTests
 - **PIP-017** A package containing any path under `_p/` (reserved for the player, CNT-010) MUST be rejected. — tests: SafeZipExtractorTests
 - **PIP-018** The worker MUST take one queued version at a time per processing slot, only once its next attempt time has come, and two slots MUST never take the same version. A version found `Processing` when the worker starts (it was interrupted) MUST go back to the queue. — tests: EfPackageStoreTests, PackageProcessorTests, UploadToPublishTests
-- **PIP-019** When a version passes, the worker MUST publish it under a new label, record its unpacked size (for quotas), make it the package's live version if the package has none yet, and delete the quarantine copy and the work directory. — tests: PackageProcessorTests, UploadToPublishTests
+- **PIP-019** When a version passes, the worker MUST publish it under a new label, record its unpacked size (for quotas) and the launch path of its first SCO (for launches, EMB-002), make it the package's live version if the package has none yet, and delete the quarantine copy and the work directory. — tests: PackageProcessorTests, UploadToPublishTests
 - **PIP-020** When a rescan finds malware, the label MUST be taken out of service at once (moved aside so neither pages nor assets are served) and the version disabled with the detection named; a rescan that cannot reach the scanner MUST leave the version as it is and try again later. — tests: MaintenanceTests, DiskContentStoreTests
 
 ## Behaviour and edge cases
@@ -76,3 +76,4 @@ content is refused.
 - 2026-12-12: Implemented and tested PIP-001, 002, 004..013, 016, 017 and the scanner side of PIP-003; PIP-014 (clean-up on rejection), PIP-015 (rescans) and the retry schedule wait for the worker.
 - 2026-12-12: Worker rules specified before implementation: claiming and recovery (PIP-018), what passing does (PIP-019), what a rescan hit does (PIP-020).
 - 2026-12-12: Worker built: retry schedule (PIP-003), clean-up on rejection (PIP-014), weekly rescans (PIP-015, owner email and audit entry still pending), claiming and recovery (PIP-018), publishing (PIP-019), rescan takedown (PIP-020); tested end to end with SQL Server and ClamAV.
+- 2026-12-12: Publishing records the first SCO's launch path (PIP-019), which launches need.
