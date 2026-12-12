@@ -11,26 +11,30 @@ results recorded by Kursvia and shown on the customer's dashboard.
 
 ## Requirements
 
-- **EMB-001** A customer MUST be able to create an embed for a package with a list of allowed sites (origins); the snippet MUST only work on those sites (enforced by `frame-ancestors`, CNT-006). — tests: pending
-- **EMB-002** The snippet MUST be copyable as HTML (`<iframe src=... title=... allow=fullscreen>`), with a stable URL `https://<app-domain>/e/<embed id>` that redirects to the current version's player with a fresh launch token. — tests: pending
-- **EMB-003** Tracking calls MUST be accepted only with a valid launch token for that embed, only from content origins (CORS), and MUST be size-limited (suspend data up to 64 KB for 2004, 4 KB for 1.2). — tests: pending
-- **EMB-004** A learner MUST be identified by an anonymous random id kept in the label origin's `localStorage`, or by a `learner` value the customer passes in the URL; the customer MUST be told that the value is visible to the learner. — tests: pending
-- **EMB-005** The dashboard MUST show per embed: launches, completions, pass/fail, average score and the most recent attempts, and allow CSV export. — tests: pending
+- **EMB-001** A customer MUST be able to create, list, change and delete embeds for their own packages (`EmbedsController`: `POST /api/packages/{package}/embeds`, `GET` the same, `PUT /api/embeds/{id}`, `DELETE /api/embeds/{id}`; others' packages and embeds are 404). Each embed has an optional name and 1 to 20 allowed sites, each an origin `https://host[:port]` (`http` only for `localhost`), no paths, no wildcards; the snippet MUST only work on those sites (`frame-ancestors`, CNT-006). — tests: pending
+- **EMB-002** The embed MUST have a stable public URL `https://<app-domain>/e/<embed id>` (`LaunchController`) that redirects (302) to the package's live version's player with a fresh launch token, and counts a launch; when the embed or the live version does not exist or is not ready it MUST answer a short plain page ("This course is not available") with status 404 or 410 that may be framed by the embed's allowed sites. The snippet MUST be `<iframe src="<that URL>" title="<package title>" allow="fullscreen" ...>`. — tests: pending
+- **EMB-003** `TrackingController` MUST accept `POST /api/tracking/{embed}?t=<token>` (scorm-again's commit, JSON, as `application/json` or `text/plain` for the final beacon) only when the token is for that embed and is signed by Kursvia, the request's `Origin` is the token's label origin (CORS, answered to preflights too, no credentials), and the body is at most 128 KB; it answers `{"result": true, "errorCode": 0}`. Tracking accepts tokens up to 12 hours past their expiry, so a long session can still save. — tests: pending
+- **EMB-004** A learner MUST be identified by the `learner` value the customer put in the embed URL (1-100 printable characters, carried inside the signed token) or else by an anonymous random id (16-64 URL-safe characters) the player keeps in the label origin's `localStorage` and sends as `learner`; the customer MUST be told that the value is visible to the learner. — tests: pending
+- **EMB-005** The owner MUST be able to get, per embed, launches, attempts, completions, passes, fails, average score and the 50 most recent attempts as JSON (`GET /api/embeds/{id}/results`) and every attempt as CSV (`GET /api/embeds/{id}/results.csv`); the dashboard shows them (dashboard.md). — tests: pending
 - **EMB-006** Tracking data MUST be deleted with the embed, the package or the account. — tests: pending
+- **EMB-007** Before starting the SCO the player MUST fetch the learner's saved state (`GET /api/tracking/{embed}?t=<token>&learner=<id>`, same checks as EMB-003) and load it, so suspend data, location and status resume. — tests: pending
+- **EMB-008** One attempt is kept per embed, version and learner, holding the last committed CMI data plus the completion, success and score read from it (SCORM 1.2 `cmi.core.*`, 2004 `cmi.*`). — tests: pending
 
 ## Behaviour and edge cases
 
 Resume works per browser (anonymous id) or per `learner` value. Attempts older than the retention period are deleted
-(audit-log.md retention runs the same job).
+(audit-log.md retention runs the same job). A learner value with control characters is refused at launch. CSV cells
+that start with `=`, `+`, `-` or `@` are prefixed with `'` so spreadsheets do not run them as formulas.
 
 ## Security and privacy notes
 
 Kursvia stores no learner names unless the customer chooses to pass them as `learner`; the docs recommend an opaque id.
-The tracking endpoint is rate limited per token and per IP.
+The tracking endpoint is rate limited per token and per IP (SEC-005). Tracking trusts the token, not the learner's
+browser: a learner can only write their own attempt for the embed and label the token names.
 
 ## Configuration
 
-`Tracking:RetentionDays` (365), `Tracking:MaxSuspendDataBytes` (65536).
+`Tracking:RetentionDays` (365), `Tracking:MaxBodyBytes` (131072), `Tracking:TokenGraceHours` (12).
 
 ## Verification
 
@@ -43,3 +47,4 @@ No learner sign-in on Kursvia; anyone who can see the snippet's page can launch 
 ## Change log
 
 - 2026-12-12: First draft (EMB-001..006).
+- 2026-12-12: Endpoints, allowed-site rules, learner ids, CORS and token grace, resume and attempt storage specified before implementation (EMB-001..008).
