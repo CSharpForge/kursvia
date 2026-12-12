@@ -30,7 +30,7 @@ architecture and `docs/specs/` for what each feature must do.
 7. **UI**: no inline styles or scripts, no external fonts or CDNs, no emoji icons, no gradients, no stock feature-card
    grids, no invented numbers or testimonials; text for every state; labels on every field; light and dark designed
    together. Check changes in Chrome (Claude in Chrome, the Linux instance), not just in tests.
-8. **Commit and push after every change**, to the private repo `CSharpForge/kursvia` (branch `main`), once the build is
+8. **Commit and push after every change**, to the public repo `CSharpForge/kursvia` (branch `main`, MIT licence), once the build is
    warning-free and tests pass; do not wait to be asked. Before each commit check the diff for secrets (real
    passwords, keys, tokens, connection strings, `.env`, user-secrets values). Never force-push or rewrite history.
    End commit messages with the `Co-Authored-By` trailer.

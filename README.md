@@ -1,44 +1,158 @@
 # Kursvia
 
-Free hosting for SCORM 1.2 and 2004 packages. Upload a zip; Kursvia scans and checks it, hosts it in isolation, and
-gives you a dispatch zip for your LMS (results stay in your LMS) or an iframe snippet (results shown in Kursvia).
+**Free, open-source hosting for SCORM courses.** Upload a course once, then launch it from any LMS or web page.
+Every file is checked before it goes live, and every course runs in its own isolated corner of the web.
 
-Status: early development. Specs are drafts in [docs/specs](docs/specs/README.md); nothing is deployed yet.
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-2742C4)](LICENSE)
+![.NET 10](https://img.shields.io/badge/.NET-10-2742C4)
+![SCORM 1.2 and 2004](https://img.shields.io/badge/SCORM-1.2%20%7C%202004-2742C4)
 
-## How it fits together
+> **Status: early development.** The upload pipeline, the isolated content server and the course player are built
+> and tested; the web interface and the dispatch zip are next. Nothing is deployed publicly yet. See
+> [what works today](#what-works-today).
+
+---
+
+## Why Kursvia
+
+Authoring tools (Storyline, Captivate, iSpring, Rise) export courses as SCORM zips. Putting the same course into
+several learning management systems means uploading it to each one, and updating it means doing that again.
+
+Kursvia hosts the course once and gives you two ways to use it:
+
+- **A dispatch zip** — a tiny SCORM package you import into any LMS. It plays the course hosted by Kursvia, and
+  completion and scores still land in *your* LMS's gradebook.
+- **An iframe snippet** — paste it into any web page on the sites you allow. Results are stored by Kursvia and
+  shown to you.
+
+Publish a new version and every dispatch and embed follows it.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Upload a SCORM zip<br/>in 8 MB parts] --> B[Quarantine]
+    B --> C{Checks}
+    C -- any check fails --> R[Rejected<br/>file and reason shown]
+    C -- all pass --> P[Published on its own<br/>address: label.content-domain]
+    P --> D[Dispatch zip<br/>in your LMS]
+    P --> E[Iframe snippet<br/>on your site]
+```
+
+In the learner's browser, the course runs inside Kursvia's player, which provides the SCORM runtime
+([scorm-again](https://github.com/jcputney/scorm-again)):
 
 ```
-Customer LMS page
- └ dispatch stub SCO (LMS origin; scorm-again cross-frame, wraps the LMS's own API)
-    └ iframe https://<app-domain>/d/<dispatch id>  → redirect with a short-lived launch token
-       └ https://<label>.<content-domain>/_p/launch.html   player: window.API / API_1484_11
-          └ iframe /<launch href>                          the customer's content, same origin as the player
+Your LMS or web page
+ └ Kursvia player on https://<label>.<content-domain>/_p/launch.html   (signed, short-lived launch token)
+    └ the course, same origin, in a sandboxed frame                     (finds window.API / API_1484_11)
 ```
 
-- **Web** (`src/Kursvia.Web`): public pages, accounts, dashboard, chunked uploads, dispatch and embed launches,
-  tracking API, and the internal `content-auth` endpoint nginx asks before serving HTML.
-- **Worker** (`src/Kursvia.Worker`): the package pipeline (ClamAV scan of the archive, safe extraction, ClamAV scan of
-  every file, file-type rules, manifest checks, atomic publish) and weekly rescans.
-- **Core** (`src/Kursvia.Core`): domain and abstractions, no framework dependencies.
-- **Infrastructure** (`src/Kursvia.Infrastructure`): EF Core, ClamAV client, zip and manifest handling, storage, email.
-- **Content** (`deploy/content`): a hardened nginx serving each package version from its own origin.
+## What every upload goes through
 
-## How hosted content is kept safe
+Nothing is published until every check passes. If the virus scanner can't be reached, the upload waits and is tried
+again later; it is never published unscanned.
 
-| Risk | Control |
+| Check | What it does |
 |---|---|
-| Known malware in an upload | ClamAV scans the archive and every extracted file; unreachable scanner means not published (PIP-002, 003, 007) |
-| Zip tricks (path traversal, symlinks, zip bombs) | Extraction validates every name and counts real bytes (PIP-004..006) |
-| Server-side code in a package | File-type allowlist of web assets only; executables refused by signature (PIP-008) |
-| Malicious scripts in content | Each version has its own origin on a separate domain with no cookies; it cannot touch the app or other packages (CNT-001, 002, 004) |
-| Hosted pages used for phishing | HTML only loads inside a frame, only on allowed sites (CNT-006, 007); abuse reports and takedown (abuse.md) |
-| Compromise spreading to the LAN | Own VM, containers without privileges or Docker socket, firewall allowing only NPM in and SQL/ClamAV out (operations.md) |
+| Archive scan | The whole zip is scanned by ClamAV before it is opened. |
+| Safe unpacking | Names that escape the folder, links, encrypted entries, zip bombs, sizes that lie, and names that differ only by case or accent are refused. Real bytes are counted; header sizes are never trusted. |
+| File scan | Every unpacked file is scanned on its own. Files too big for the scanner are refused, never waved through. |
+| Web files only | Pages, scripts, styles, images, audio, video, fonts and PDFs. Programs are caught by their content even when renamed to `.js`; nested archives are refused. |
+| Manifest | `imsmanifest.xml` is parsed with document type declarations turned off; SCORM 1.2 and 2004 (2nd–4th edition) are recognised; every file it names must exist with exactly that name. |
+| Weekly rescan | Published courses are scanned again with fresh signatures; a hit takes the course offline at once. |
 
-## Develop
+A rejected upload tells its owner which file stopped it and why, in plain words.
 
-Requirements: .NET 10 SDK, Docker (for the integration and content tests).
+## How a course is kept apart from everything else
+
+A virus scanner only knows threats it has seen before, so Kursvia assumes a course may contain hostile scripts and
+contains them in the browser:
+
+- **One origin per version.** Each published version is served from its own random 26-character host on a separate,
+  content-only domain. A course's scripts cannot read Kursvia's session, your account, or another course.
+- **Frames only.** Course pages refuse to load as a page of their own, so they cannot be used for phishing, and only
+  the sites you allowed may frame them (`frame-ancestors`).
+- **Nothing to steal, nowhere to send it.** No cookies on the content domain; `connect-src` and `form-action` limit
+  where a page can send data.
+- **Static files only.** The content server is a hardened, unprivileged nginx with a read-only file system; nothing
+  in a course ever runs on the server.
+- **Its own machine.** The service runs on its own VM; its firewall lets the containers reach only the database, the
+  virus scanner and DNS on the local network.
+
+## What works today
+
+| Area | Status |
+|---|---|
+| Chunked upload API with quotas (2 GB storage, 500 MB per course, 50 courses, 20 uploads a day) | Built and tested |
+| Check pipeline and worker (scan, unpack, file rules, manifest, publish, retries, rescans) | Built and tested, end to end with real ClamAV and SQL Server |
+| Content server (nginx) with per-version origins and content checks | Built and tested against the real container |
+| Player with scorm-again 3.7.0 | Built; checked in Chrome with a SCORM 1.2 course |
+| Iframe embeds with learner tracking and results | In progress: services and storage done, web endpoints next |
+| Dispatch zip for LMSs | Planned |
+| Accounts, dashboard and the public website | Planned (design chosen) |
+| cmi5, xAPI, AICC, LTI, full SCORM 2004 sequencing | Not planned for the first version |
+
+## Getting started
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and Docker (the integration tests start real
+SQL Server, ClamAV and nginx containers).
 
 ```bash
-dotnet build
-dotnet test
+git clone https://github.com/CSharpForge/kursvia.git
+cd kursvia
+dotnet build                                      # warnings are errors
+dotnet test --project tests/Kursvia.Core.Tests    # fast: domain, pipeline, spec checks
+dotnet test                                       # everything, with containers (a few minutes)
 ```
+
+The web app and the worker read these settings (environment variables use `__` instead of `:`); they refuse to start
+when a required one is missing.
+
+| Setting | Example | Used by |
+|---|---|---|
+| `ConnectionStrings:Kursvia` | SQL Server connection string | web, worker |
+| `Storage:QuarantineRoot`, `Storage:WorkRoot`, `Content:Root` | `/srv/quarantine`, `/srv/work`, `/srv/content` (one file system) | web, worker |
+| `ClamAv:Host`, `ClamAv:Port` | `clamav`, `3310` | worker |
+| `Content:Domain`, `App:Origin` | `example-content.com`, `https://example.com` | web |
+| `Launch:SigningKey` | 32+ random bytes, base64 | web |
+| `Internal:Port` | `8090` (never published; nginx asks the app here) | web |
+
+The content server lives in [`deploy/content`](deploy/content); the VM firewall in [`deploy/firewall.sh`](deploy/firewall.sh).
+
+## Project layout
+
+```
+src/Kursvia.Core            domain, pipeline steps, services; no framework dependencies
+src/Kursvia.Infrastructure  EF Core (SQL Server), ClamAV client, zip and manifest handling, storage
+src/Kursvia.Web             upload, embed, launch and tracking APIs; content-auth for nginx
+src/Kursvia.Worker          runs the check pipeline, retries, clean-up and rescans
+deploy/content              nginx templates and the player (with vendored scorm-again)
+docs/specs                  one spec per feature: the contract for what the code must do
+tests/                      unit, SQL Server, ClamAV, nginx and full-stack tests
+```
+
+## How it is built
+
+- **Spec first.** Every feature has a spec in [`docs/specs`](docs/specs/README.md) with numbered requirements. A
+  test suite fails the build if a requirement names a test that doesn't exist.
+- **Test first.** Each requirement starts as a failing test. Security checks are tested against real containers
+  (ClamAV, SQL Server, nginx), not mocks, and the player was checked in a real browser.
+- **SOLID.** The pipeline is a list of small, independent steps behind one interface; supporting another SCORM
+  version means adding a handler, not editing the reader.
+- **Zero warnings.** Analyzers run on every build and warnings fail it.
+
+## Contributing
+
+Issues and pull requests are welcome. Please read the spec for the area you touch first: change the requirement, add
+the failing test, then the code, all in the same pull request. For security problems, see [SECURITY.md](SECURITY.md)
+rather than opening a public issue.
+
+## Licence
+
+Kursvia is released under the [MIT licence](LICENSE) © 2026 Abdullah Alatyyat. It builds on other open-source work;
+see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), with special thanks to Jonathan Putney's
+[scorm-again](https://github.com/jcputney/scorm-again), the SCORM runtime inside the player.
+
+"SCORM" is a registered trademark of the U.S. Department of Defense (ADL Initiative). Kursvia is not affiliated with
+or endorsed by ADL or Rustici Software.
