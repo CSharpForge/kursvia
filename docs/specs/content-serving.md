@@ -22,6 +22,8 @@ other customers' content, and not visitors who are lured to it directly.
 - **CNT-009** The content container MUST run as a non-root user with a read-only root file system, all capabilities dropped, `no-new-privileges`, the content root mounted read-only, and no network route except to the web app's `content-auth` endpoint. — tests: pending
 - **CNT-010** The player files under `/_p/` MUST come from a shared read-only directory, the same for every label, and customer packages MUST NOT be able to override them (a package path starting with `_p/` is rejected by the pipeline). — tests: pending
 - **CNT-011** `ContentAuthController` MUST only answer requests from the content container's network and MUST NOT be reachable through the public proxy. — tests: pending
+- **CNT-012** `ContentAuthController` MUST serve `GET /internal/content-auth` only on the internal port (`Internal:Port`, default 8090, never published), read the requested host and path from the `X-Original-Host` and `X-Original-URI` headers nginx sends, and answer: 204 with `X-Frame-Ancestors` (a space-separated origin list for the CSP) when the label is live; 404 for a host that is not `<label>.<content domain>` or an unknown label; 410 for a disabled label; 403 for the player page without a valid launch token for that label. — tests: pending
+- **CNT-013** Labels that are not live (unknown, disabled, suspended) MUST answer 404 or 410 for every file, not only HTML: the label directory is moved out of the content root when a label stops being live (PIP-020), so nginx finds nothing to serve. — tests: pending
 
 ## Behaviour and edge cases
 
@@ -29,6 +31,8 @@ nginx extracts the label from the host with a `map` and serves `<content root>/<
 HTML are served without `auth_request` (fast path); they are harmless without an HTML page that loads them, and
 disabled labels are removed from the content root's live set (renamed aside) so their assets 404 as well.
 Older browsers that send no `Sec-Fetch-Dest` are allowed (the header cannot be forged by a page to bypass this).
+Which sites may frame a label is the union of the app domain, the allowed sites of the package's embeds and, for
+dispatches without an origin limit, any site (`*`); until embeds and dispatches exist, only the app domain.
 
 ## Security and privacy notes
 
@@ -39,7 +43,9 @@ loading is refused (CNT-007) and the player sandboxes the SCO frame (player.md).
 
 ## Configuration
 
-`Content:Domain`, `Content:Root`, `App:Domain`, nginx variables rendered from `deploy/content/nginx.conf.template`.
+`Content:Domain` (for example `kursvia-content.com`), `Content:Root`, `App:Domain`, `Internal:Port` (8090). nginx gets
+`CONTENT_DOMAIN`, `APP_ORIGIN` and `AUTH_URL` as environment variables, substituted into
+`deploy/content/templates/default.conf.template` by the official image's template mechanism.
 
 ## Verification
 
@@ -56,3 +62,4 @@ A package can still show misleading content inside a customer's LMS frame; that 
 
 - 2026-12-12: First draft (CNT-001..011).
 - 2026-12-12: Reviewed and approved by the owner before implementation.
+- 2026-12-12: content-auth contract and not-live labels specified before implementation (CNT-012, CNT-013).

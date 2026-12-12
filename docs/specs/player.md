@@ -18,6 +18,8 @@ customer's LMS (dispatch) or to Kursvia (embed).
 - **PLY-005** In dispatch mode the player MUST act as scorm-again's cross-frame API and send every call to the parent stub; in embed mode it MUST commit to the Kursvia tracking API. — tests: pending
 - **PLY-006** For multi-SCO packages the player MUST offer the organisation's items in manifest order and launch the selected SCO. — tests: pending
 - **PLY-007** The player MUST show a small "Report this content" link that opens the abuse form on the app domain in a new tab. — tests: pending
+- **PLY-008** The vendored scorm-again files (`deploy/content/player/vendor/scorm-again/`) MUST be byte-identical to the npm release named in its `VERSION` file, which records each file's SHA-256 and the release's npm integrity hash, together with the MIT `LICENSE`. — tests: pending
+- **PLY-009** A launch token MUST be `base64url(payload).base64url(HMAC-SHA256(payload))` with the key `Launch:SigningKey` (at least 32 random bytes); the payload holds the label, the mode (dispatch or embed), the source id, the SCORM version, the launch path and the expiry. Verification MUST compare signatures in constant time and refuse a token for another label, an expired one, or one signed with another key. — tests: pending
 
 ## Behaviour and edge cases
 
@@ -32,7 +34,8 @@ never reads cookies or storage of any other origin.
 
 ## Configuration
 
-`Player:ScormAgainVersion` (documented, pinned in `package.json`/lock file), `Launch:TokenLifetimeMinutes` (120).
+`Launch:SigningKey` (required, base64, 32+ bytes), `Launch:TokenLifetimeMinutes` (120). The scorm-again version is
+pinned by the vendored files and their `VERSION` file (PLY-008), not by a build step.
 
 ## Verification
 
@@ -46,3 +49,4 @@ No full SCORM 2004 sequencing and navigation; no AICC; no cmi5/xAPI.
 ## Change log
 
 - 2026-12-12: First draft (PLY-001..007).
+- 2026-12-12: scorm-again 3.7.0 vendored from npm (integrity checked); vendoring and token format specified (PLY-008, PLY-009).
