@@ -40,10 +40,11 @@ reads `docker-compose.yml`.
 
 ## Known limitations
 
-Single VM, no high availability; the database is on VM 101 (Windows Server Evaluation, licence expiry to watch).
+Single VM, no high availability; the database is on VM 106 (SQL Server 2025 Express in Microsoft's Linux container, same address 192.168.0.110).
 
 ## Change log
 
 - 2026-12-12: First draft (OPS-001..008).
 - 2026-12-12: VM address changed to 192.168.0.220 at the owner's request (OPS-001); firewall script, unit and Docker address pool written and tested (OPS-003).
+- 2026-12-15: The database moved to VM 106 (SQL Server 2025 Express on Linux, same address); known limitations updated.
 - 2026-12-12: Startup refuses to run without its required settings, naming the missing one (OPS-007).

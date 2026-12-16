@@ -52,5 +52,6 @@ Tests use xUnit v3 on Microsoft.Testing.Platform (opted in via `global.json`), N
 - ClamAV: the existing official `clamav/clamav` container on 192.168.0.200:3310. Its `StreamMaxLength` is 100 MB and
   `AlertExceedsMax` is off: larger streams are reported clean without being scanned, so the pipeline refuses files over
   that size itself (PIP-007).
-- Database: SQL Server on VM 101 (192.168.0.110), own database and login.
-- Product name Kursvia; domains (app + separate content domain) and the email provider are not chosen yet.
+- Database: SQL Server 2025 Express (Microsoft's container) on VM 106 `sqlserver` (192.168.0.110), own database and login.
+- Email: through the owner's mailgate gateway (chosen 2026-12-15); how Kursvia calls it is still to be decided.
+- Product name Kursvia; domains (app + separate content domain) are not chosen yet.
