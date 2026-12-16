@@ -90,6 +90,7 @@ contains them in the browser:
 | Player with scorm-again 3.7.0 | Built; checked in Chrome with a SCORM 1.2 course, including resume |
 | Iframe embeds with learner tracking, resume and results (JSON and CSV) | Built and tested; checked end to end in Chrome |
 | Dispatch zip for LMSs (on/off, expiry, launch limit, allowed LMS sites) | Built and tested; checked in Chrome with a pretend LMS; a real-LMS check (Moodle) is next |
+| Email through mailgate (one recipient per email, refusals reported) | Built and tested |
 | Accounts, dashboard and the public website | Planned (design chosen) |
 | cmi5, xAPI, AICC, LTI, full SCORM 2004 sequencing | Not planned for the first version |
 
@@ -98,9 +99,15 @@ contains them in the browser:
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and Docker (the integration tests start real
 SQL Server, ClamAV and nginx containers).
 
+Email goes through [mailgate](https://github.com/CSharpForge/mailgate), the maintainer's email gateway. Its client
+package, `Mailgate.Client`, is published only to GitHub Packages, so restoring needs a GitHub token (classic) with
+`read:packages` that can read the CSharpForge packages, in `MAILGATE_PACKAGES_TOKEN` (see [`nuget.config`](nuget.config)).
+Without one, `dotnet restore` fails on that package.
+
 ```bash
 git clone https://github.com/CSharpForge/kursvia.git
 cd kursvia
+export MAILGATE_PACKAGES_TOKEN=...                # read:packages token; never commit it
 dotnet build                                      # warnings are errors
 dotnet test --project tests/Kursvia.Core.Tests    # fast: domain, pipeline, spec checks
 dotnet test                                       # everything, with containers (a few minutes)
@@ -118,6 +125,7 @@ when a required one is missing.
 | `Content:Scheme` | `https` (content is always served on the scheme's standard port) | web |
 | `Launch:SigningKey` | 32+ random bytes, base64 | web |
 | `Internal:Port` | `8090` (never published; nginx asks the app here) | web |
+| `Mailgate:BaseAddress`, `Mailgate:ApiKey` | mailgate's https address and the site's key (in Development without them, emails go to the log) | web |
 
 The content server lives in [`deploy/content`](deploy/content); the VM firewall in [`deploy/firewall.sh`](deploy/firewall.sh).
 

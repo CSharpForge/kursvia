@@ -59,6 +59,8 @@ public sealed class KursviaFactory : WebApplicationFactory<Program>, IAsyncLifet
                 ["Internal:Port"] = "8090",
                 ["Content:Scheme"] = "https",
                 ["Launch:SigningKey"] = Convert.ToBase64String(new byte[32]),
+                ["Mailgate:BaseAddress"] = "https://mail.kursvia.test/",
+                ["Mailgate:ApiKey"] = "test-key-not-real",
             };
             foreach (var (key, value) in ExtraSettings)
             {

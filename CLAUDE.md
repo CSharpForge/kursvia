@@ -53,5 +53,8 @@ Tests use xUnit v3 on Microsoft.Testing.Platform (opted in via `global.json`), N
   `AlertExceedsMax` is off: larger streams are reported clean without being scanned, so the pipeline refuses files over
   that size itself (PIP-007).
 - Database: SQL Server 2025 Express (Microsoft's container) on VM 106 `sqlserver` (192.168.0.110), own database and login.
-- Email: through the owner's mailgate gateway (chosen 2026-12-15); how Kursvia calls it is still to be decided.
+- Email: through the owner's mailgate gateway with its `Mailgate.Client` package from GitHub Packages (owner's choice,
+  2026-12-15; `accounts.md` ACC-008, `operations.md` OPS-009). Restore needs
+  `export MAILGATE_PACKAGES_TOKEN="$(cat ~/.config/mailgate/packages_token)"`. The `kursvia` site in mailgate is not
+  created yet (it needs the app domain for its From address).
 - Product name Kursvia; domains (app + separate content domain) are not chosen yet.

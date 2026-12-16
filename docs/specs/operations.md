@@ -19,6 +19,8 @@ app cannot reach the rest of the LAN.
 - **OPS-006** Secrets MUST come from a `.env` file kept outside the repository (`~/.config/kursvia/.env` on the work machine, pushed by a script that backs up the previous file); none MUST be committed. — tests: manual
 - **OPS-007** The web app MUST refuse to start when a required setting is missing, naming the setting. — tests: StartupSettingsTests
 - **OPS-008** The VM MUST be in the nightly Proxmox backup; the Data Protection key volume MUST be backed up with it. — tests: manual
+- **OPS-009** `Mailgate.*` packages MUST be restored only from the mailgate GitHub Packages feed (package source mapping in `nuget.config`, everything else from nuget.org), with its token read from the `MAILGATE_PACKAGES_TOKEN` environment variable and never written into the repository. — tests: PackageSourceTests
+- **OPS-010** Docker builds MUST receive the packages token only as the build secret `mailgate_packages_token` (compose: the file named by `MAILGATE_PACKAGES_TOKEN_FILE`), never as a build argument, a file in the build context or an image layer. — tests: pending
 
 ## Behaviour and edge cases
 
@@ -42,9 +44,14 @@ reads `docker-compose.yml`.
 
 Single VM, no high availability; the database is on VM 106 (SQL Server 2025 Express in Microsoft's Linux container, same address 192.168.0.110).
 
+Building needs a GitHub token with `read:packages` that can read the CSharpForge packages, because `Mailgate.Client`
+is published only to GitHub Packages (the owner's choice, 2026-12-15). Without one, `dotnet restore` of
+`Kursvia.Infrastructure` fails, so people outside the owner's account cannot build the public repository.
+
 ## Change log
 
 - 2026-12-12: First draft (OPS-001..008).
 - 2026-12-12: VM address changed to 192.168.0.220 at the owner's request (OPS-001); firewall script, unit and Docker address pool written and tested (OPS-003).
+- 2026-12-15: OPS-009 and OPS-010 added: the mailgate client package comes from GitHub Packages with a read-only token.
 - 2026-12-15: The database moved to VM 106 (SQL Server 2025 Express on Linux, same address); known limitations updated.
 - 2026-12-12: Startup refuses to run without its required settings, naming the missing one (OPS-007).

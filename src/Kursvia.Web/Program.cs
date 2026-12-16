@@ -1,5 +1,6 @@
 using Kursvia.Infrastructure;
 using Kursvia.Infrastructure.Data;
+using Kursvia.Infrastructure.Email;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddKursviaCore(builder.Configuration);
 builder.Services.AddKursviaContentAccess(builder.Configuration);
+// Confirmation and reset emails go through mailgate; outside Development the app does not start without it (ACC-008).
+builder.Services.AddKursviaEmail(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddControllers();
 
 // Accounts arrive with accounts.md (ASP.NET Core Identity); until then a cookie scheme keeps every endpoint closed.
